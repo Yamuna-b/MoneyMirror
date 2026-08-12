@@ -7,7 +7,7 @@ from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
 from config import get_settings
-from database import SessionLocal, User
+import database
 oauth2 = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 

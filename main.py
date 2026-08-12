@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from config import get_settings
+from database import engine, init_db
 from routes import router as api_router
 from deps import get_db
 
@@ -75,6 +76,11 @@ def create_app() -> FastAPI:
 
     app.include_router(api_router, prefix="/api")
 
+    @app.on_event("startup")
+    async def startup_event():
+        init_db()
+        logger.info("Application startup complete.")
+
     @app.get("/")
     def serve_frontend():
         base = os.path.dirname(os.path.abspath(__file__))
@@ -91,7 +97,7 @@ def create_app() -> FastAPI:
             db_status = "connected"
         except Exception as e:
             db_status = f"error: {str(e)}"
-            
+
         return {
             "status": "ok" if "error" not in db_status else "degraded",
             "service": "Money Mirror API",

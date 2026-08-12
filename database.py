@@ -1,23 +1,65 @@
 """SQLAlchemy models and session factory."""
 from __future__ import annotations
 
+import os
 from datetime import datetime
+from pathlib import Path
+import logging
 
 from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, create_engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 from config import get_settings
 
-_settings = get_settings()
-_is_sqlite = _settings.database_url.startswith("sqlite")
+logger = logging.getLogger(__name__)
+BASE_DIR = Path(__file__).resolve().parent
+DEFAULT_SQLITE_PATH = BASE_DIR / "money_mirror.db"
 
-engine = create_engine(
-    _settings.database_url,
-    connect_args={"check_same_thread": False} if _is_sqlite else {},
-    pool_pre_ping=not _is_sqlite,
-)
+_settings = get_settings()
+
+DATABASE_URL = os.getenv("MM_DATABASE_URL", f"sqlite:///{DEFAULT_SQLITE_PATH}")
+
+def _is_sqlite_url(url: str) -> bool:
+    return url.strip().lower().startswith("sqlite")
+
+
+def _make_engine(database_url: str):
+    if _is_sqlite_url(database_url):
+        file_path = Path(database_url.removeprefix("sqlite:///"))
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        connect_args = {"check_same_thread": False}
+    else:
+        connect_args = {}
+    return create_engine(database_url, connect_args=connect_args, pool_pre_ping=not _is_sqlite_url(database_url))
+
+
+def _fallback_to_sqlite() -> None:
+    global engine, SessionLocal, _is_sqlite, DATABASE_URL
+    DATABASE_URL = f"sqlite:///{DEFAULT_SQLITE_PATH}"
+    engine = _make_engine(DATABASE_URL)
+    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    _is_sqlite = True
+    logger.info("Falling back to local SQLite database at %s", DEFAULT_SQLITE_PATH)
+
+
+_is_sqlite = _is_sqlite_url(DATABASE_URL)
+engine = _make_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+def init_db() -> None:
+    try:
+        Base.metadata.create_all(bind=engine)
+    except SQLAlchemyError as exc:
+        if not _is_sqlite:
+            logger.warning("Primary DB unreachable, falling back to local SQLite.", exc_info=True)
+            _fallback_to_sqlite()
+            Base.metadata.create_all(bind=engine)
+        else:
+            logger.error("SQLite initialization failed: %s", exc, exc_info=True)
+            raise
 
 
 class User(Base):
@@ -91,6 +133,3 @@ class SimulationRun(Base):
     result = Column(JSON)
     created_at = Column(DateTime, default=datetime.utcnow)
     user = relationship("User", back_populates="simulations")
-
-
-Base.metadata.create_all(bind=engine)
