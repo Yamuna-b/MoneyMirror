@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+UTC = timezone.utc
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import OAuth2PasswordRequestForm
@@ -60,7 +62,7 @@ def _validate_scenario(data: ScenarioIn) -> None:
 
 
 def _month_labels(months: int) -> list[str]:
-    today = datetime.utcnow()
+    today = datetime.now(UTC)
     return ["Now"] + [
         (today.replace(day=1) + timedelta(days=32 * i)).strftime("%b '%y") for i in range(1, months + 1)
     ]
@@ -202,7 +204,7 @@ def update_profile(data: ProfileIn, user: User = Depends(get_current_user), db: 
         db.add(p)
     for k, v in merged.items():
         setattr(p, k, v)
-    p.updated_at = datetime.utcnow()
+    p.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(p)
     return {"message": "Profile saved", "profile": {k: v for k, v in p.__dict__.items() if not k.startswith("_")}}

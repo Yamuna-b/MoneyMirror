@@ -13,6 +13,7 @@ except ImportError:
     pass
 
 import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Depends
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -45,7 +46,14 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 def create_app() -> FastAPI:
     cfg = get_settings()
-    app = FastAPI(title="Money Mirror API", version="2.1.0")
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        init_db()
+        logger.info("Application startup complete.")
+        yield
+
+    app = FastAPI(title="Money Mirror API", version="2.1.0", lifespan=lifespan)
 
     @app.exception_handler(Exception)
     async def generic_exception_handler(request: Request, exc: Exception):
@@ -76,10 +84,6 @@ def create_app() -> FastAPI:
 
     app.include_router(api_router, prefix="/api")
 
-    @app.on_event("startup")
-    async def startup_event():
-        init_db()
-        logger.info("Application startup complete.")
 
     @app.get("/")
     def serve_frontend():

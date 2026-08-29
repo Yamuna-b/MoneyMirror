@@ -18,8 +18,8 @@ pinned: false
 
 *   **Backend:** **FastAPI (Python)** — High-performance ASGI framework using Pydantic v2 for data validation and auto-generating OpenAPI documentation.
 *   **Frontend:** **Vanilla HTML5, CSS3 & JS** — Zero-build glassmorphic Single Page App (SPA) with responsive styling and dynamic Chart.js dashboards.
-*   **Database:** **SQLAlchemy (ORM)** — Uses SQLite for local development and cloud-native **Supabase PostgreSQL** in production.
-*   **DevOps & CI/CD:** **Docker & GitHub Actions** — Containerized environment running a Pytest suite (15 tests) with automated deployment to Hugging Face Spaces.
+*   **Database:** **SQLAlchemy (ORM)** — Uses SQLite for local development and PostgreSQL-compatible databases (e.g. Supabase, Render, Neon) in production via `MM_DATABASE_URL`.
+*   **DevOps & CI/CD:** **Docker & GitHub Actions** — Containerized environment running a Pytest suite (11 tests) with automated deployment to Hugging Face Spaces.
 
 ---
 

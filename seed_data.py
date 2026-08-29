@@ -1,19 +1,16 @@
 """
 Money Mirror — Sample Data Seeder
 ===================================
-Populates the database with realistic demo users and one simulation run each.
+Populates the database with two realistic demo users and one simulation run each.
 
 Run AFTER starting the backend at least once (so DB tables exist).
 
 Usage:
     python seed_data.py
 
-Sample login credentials after seeding:
-    Email:    yamuna@test.com
-    Password: Yamuna@11
-
-    Email:    arjun@test.com
-    Password: Arjun@123
+Demo login credentials after seeding:
+    Email:    demo.user1@moneymirror.com   Password: Demo@1234
+    Email:    demo.user2@moneymirror.com   Password: Demo@5678
 """
 from __future__ import annotations
 
@@ -26,9 +23,9 @@ from routes import run_simulation_for_profile
 
 USERS = [
     {
-        "name": "Yamuna",
-        "email": "yamuna@test.com",
-        "password": "Yamuna@11",
+        "name": "Demo User 1",
+        "email": "demo.user1@moneymirror.com",
+        "password": "Demo@1234",
         "profile": {
             "income": 52000,
             "other_income": 0,
@@ -58,9 +55,9 @@ USERS = [
         ],
     },
     {
-        "name": "Arjun",
-        "email": "arjun@test.com",
-        "password": "Arjun@123",
+        "name": "Demo User 2",
+        "email": "demo.user2@moneymirror.com",
+        "password": "Demo@5678",
         "profile": {
             "income": 88000,
             "other_income": 5000,

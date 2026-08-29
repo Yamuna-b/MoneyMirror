@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+UTC = timezone.utc
 
 import bcrypt as _bcrypt
 from jose import jwt
@@ -39,5 +41,5 @@ def validate_password(pw: str) -> str | None:
 def create_token(data: dict) -> str:
     cfg = get_settings()
     to_encode = data.copy()
-    to_encode["exp"] = datetime.utcnow() + timedelta(minutes=cfg.access_token_expire_minutes)
+    to_encode["exp"] = datetime.now(UTC) + timedelta(minutes=cfg.access_token_expire_minutes)
     return jwt.encode(to_encode, cfg.secret_key, algorithm="HS256")
