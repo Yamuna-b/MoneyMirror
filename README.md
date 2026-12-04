@@ -1,3 +1,12 @@
+---
+title: MoneyMirror
+emoji: 🪞
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
 
 <div align="center">
 
@@ -26,28 +35,28 @@ A privacy-first personal financial planning tool for testing how income, expense
 
 ## What is Money Mirror?
 
-<<<<<<< HEAD
 Money Mirror is a personal financial digital twin. It creates a structured representation of a user’s monthly income, savings, EMIs, fixed costs, variable expenses, and financial goals.
 
 It helps users explore financial decisions before committing to them:
 
 - What changes if I take a new EMI?
-- Can I manage a rent increase?
-- How does a temporary salary cut affect my savings?
-- What happens if my income stops for a few months?
+- Can I manage a rent increase or city relocation?
+- How does a temporary salary cut or job loss affect my savings?
 - Can I fund a goal while keeping a personal safety buffer?
+- What is the maximum EMI I can safely afford?
 
-The application simulates these situations month by month and presents projected balances, financial safety metrics, goal feasibility, and risk indicators.
+The application simulates these situations month by month and presents projected balances, baseline vs. income-stop safety runways, goal feasibility, a Decision Planner, and a pgvector RAG explainer grounded in the user's metrics.
 
 > Money Mirror is an educational planning tool. It does not connect to bank accounts, collect SMS/UPI transactions, provide investment advice, or guarantee financial outcomes.
-=======
-*   **Backend:** **FastAPI (Python)** — High-performance ASGI framework using Pydantic v2 for data validation and auto-generating OpenAPI documentation.
-*   **Frontend:** **Warm Paper Ledger SPA** — Zero-build HTML5/CSS3/JS workspace with tabular monospace metrics and Chart.js cash-flow timelines.
-*   **Database:** **SQLAlchemy (ORM) + pgvector** — Uses SQLite for local development and PostgreSQL 16 with `pgvector` in Docker Compose and AWS RDS.
-*   **Cache & Auth Security:** **Redis** — Powers simulation/explainer caching (`X-Cache` + O(1) per-user invalidation), fixed-window rate limiting, and JWT logout revocation (`/api/auth/logout`) with graceful in-memory fallback.
-*   **AI Explainer (RAG):** **pgvector Cosine Similarity** — `POST /api/explain` retrieves financial guardrails via `<=>` cosine distance (or pure-Python cosine fallback on SQLite) and grounds answers in the user's live simulation metrics (with optional OpenAI-compatible LLM synthesis via `MM_LLM_API_KEY`).
-*   **DevOps & IaC:** **Docker Compose, AWS Terraform & GitHub Actions** — Multi-service local stack (`pgvector/pgvector:pg16`, `redis:7-alpine`, FastAPI) and AWS Fargate + ALB + RDS + ElastiCache + ECR Terraform modules in [`infra/terraform/`](infra/terraform/README.md).
->>>>>>> 15ec840 (Add AWS Terraform, Redis caching, pgvector RAG explainer, Decision Planner, and Ledger UI)
+
+### Stack Highlights
+
+- **Backend:** **FastAPI (Python)** — High-performance ASGI framework with Pydantic v2 validation and OpenAPI docs.
+- **Frontend:** **Warm Paper Ledger SPA** — Zero-build HTML5/CSS3/JS workspace with tabular monospace metrics and Chart.js cash-flow timelines.
+- **Database:** **SQLAlchemy (ORM) + pgvector** — SQLite for local development and PostgreSQL 16 with `pgvector` in Docker Compose and AWS RDS.
+- **Cache & Auth Security:** **Redis** — Simulation/explainer caching (`X-Cache` + O(1) per-user invalidation), fixed-window rate limiting, and JWT logout revocation (`/api/auth/logout`) with graceful in-memory fallback.
+- **AI Explainer (RAG):** **pgvector Cosine Similarity** — `POST /api/explain` retrieves financial guardrails via `<=>` cosine distance (or pure-Python cosine fallback on SQLite) and grounds answers in live metrics (with optional OpenAI-compatible LLM synthesis via `MM_LLM_API_KEY`).
+- **DevOps & IaC:** **Docker Compose, AWS Terraform & GitHub Actions** — Multi-service local stack (`pgvector/pgvector:pg16`, `redis:7-alpine`, FastAPI) and AWS S3 + CloudFront + ALB + ECS Fargate + RDS + ElastiCache + ECR modules in [`infra/terraform/`](infra/terraform/README.md).
 
 ---
 
@@ -489,225 +498,46 @@ pytest -v
 
 ---
 
-<<<<<<< HEAD
 ## Local setup
 
 ### Prerequisites
 
-- Python 3.12+
+- Python 3.11+
 - Git
-- Optional: Docker
+- Optional: Docker & Terraform (for Compose / AWS)
 
-### Clone the repository
+### Clone & install
 
 ```bash
 git clone https://github.com/Yamuna-b/MoneyMirror.git
 cd MoneyMirror
-```
-
-### Create a virtual environment
-
-macOS/Linux:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Windows PowerShell:
-
-```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-### Install dependencies
-
-```bash
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### Configure the environment
-
-macOS/Linux:
-
-```bash
-cp .env.example .env
-```
-
-Windows PowerShell:
+### Run locally (SQLite + in-memory cache fallback)
 
 ```powershell
-Copy-Item .env.example .env
-```
-
-Minimum local configuration:
-
-```env
-MM_ENV=development
-MM_SECRET_KEY=replace-with-a-long-random-development-secret
-```
-
-Optional PostgreSQL-compatible database configuration:
-
-```env
-MM_DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@HOST:5432/DATABASE
-```
-
-> Do not commit `.env` files, database files, passwords, tokens, or real database URLs.
-
-### Run the application
-
-```bash
+$env:MM_ENV="development"
 uvicorn main:app --reload --port 8000
 ```
 
 Open:
+- Application: `http://localhost:8000`
+- API docs: `http://localhost:8000/docs`
+- Health & metrics: `http://localhost:8000/health` and `http://localhost:8000/metrics`
 
-```text
-Application: http://localhost:8000
-API documentation: http://localhost:8000/docs
-Health check: http://localhost:8000/health
-```
-
-### Seed optional demo data
+### Run full local stack (PostgreSQL `pgvector` + Redis + FastAPI)
 
 ```bash
-python seed_data.py
+docker compose up --build
 ```
 
 ### Run tests
 
 ```bash
 pytest -v
-```
-
----
-
-## Docker
-
-Build the image:
-
-```bash
-docker build -t money-mirror .
-```
-
-Run the container:
-
-```bash
-docker run \
-  --rm \
-  -p 7860:7860 \
-  -e MM_ENV=development \
-  -e MM_SECRET_KEY="replace-with-a-long-random-secret" \
-  money-mirror
-```
-
-Open:
-
-```text
-http://localhost:7860
-```
-
-The Docker configuration uses port `7860`, matching the Hugging Face Spaces configuration.
-
----
-
-## Continuous deployment
-
-GitHub Actions runs the test suite on pushes and pull requests to `main`.
-
-For successful pushes to `main`, the workflow deploys the Docker application to Hugging Face Spaces.
-
-```text
-Push / Pull Request
-        │
-        ▼
-Install Python dependencies
-        │
-        ▼
-Run pytest
-        │
-        ▼
-Successful push to main
-        │
-        ▼
-Deploy to Hugging Face Spaces
-```
-
----
-
-## Current scope
-
-Money Mirror is a deterministic, educational financial planning application.
-
-### Included
-
-- Personal financial profiles
-- Financial goal planning
-- Scenario simulation
-- Baseline comparison
-- Monthly balance charts
-- Financial safety metrics
-- Authenticated user accounts
-- Simulation history
-- Automated tests
-- Docker configuration
-- CI/CD workflow
-
-### Not included
-
-- Bank, UPI, or SMS transaction syncing
-- Credit scoring
-- Lending decisions
-- Investment recommendations
-- Tax planning
-- Live market data
-- Financial advice or outcome guarantees
-- Monte Carlo/probabilistic simulations
-- Background simulation workers
-- Rate limiting and a full observability stack
-
----
-
-## Future improvements
-
-- Split savings into liquid cash, emergency reserve, and investable savings
-- Apply investment growth assumptions only to investable allocation
-- Add Monte Carlo simulations for uncertain variable expenses
-- Add p10, p50, and p90 balance outcomes
-- Add goal-achievement probability based on sampled outcomes
-- Add combined-scenario and sensitivity analysis
-- Add Alembic database migrations
-- Add production database indexes and fail-fast database configuration
-- Add structured logs, metrics, and performance benchmarks
-- Add rate limiting, refresh-token rotation, and audit logging
-- Modularize the frontend as feature complexity grows
-- Run usability studies with intended users
-
----
-
-## Disclaimer
-
-Money Mirror is an educational financial planning and scenario-simulation tool.
-
-All results depend on user-entered information and configured assumptions. Results are not financial forecasts, guarantees, investment recommendations, tax advice, legal advice, credit decisions, or certified financial advice.
-
-For significant financial decisions, consult a qualified financial professional.
-
----
-
-<div align="center">
-
-Built for clearer financial decisions through privacy-aware inputs, transparent simulations, and explainable results.
-
-**Know your money’s future before it happens.**
-
-</div>
-=======
-### 4. Run Full Production Stack Locally (Postgres pgvector + Redis)
-```bash
-docker compose up --build
 ```
 
 ---
@@ -722,7 +552,18 @@ See [`infra/terraform/README.md`](infra/terraform/README.md) for provisioning:
 - **Secrets & Monitoring**: AWS Secrets Manager, CloudWatch Logs + Container Insights, and Prometheus `/metrics`
 
 Environment variables:
-1.  Set `MM_ENV=production`.
-2.  Set `MM_SECRET_KEY` (minimum 32 characters, required for security in production).
-3.  Inject database connection URL into `MM_DATABASE_URL` and Redis URL into `MM_REDIS_URL`.
->>>>>>> 15ec840 (Add AWS Terraform, Redis caching, pgvector RAG explainer, Decision Planner, and Ledger UI)
+1. Set `MM_ENV=production`.
+2. Set `MM_SECRET_KEY` (minimum 32 characters, required in production).
+3. Inject `MM_DATABASE_URL` and `MM_REDIS_URL` (plus optional `MM_LLM_API_KEY`).
+
+---
+
+## Disclaimer
+
+Money Mirror is an educational financial planning and scenario-simulation tool. All results depend on user-entered information and configured assumptions and are not regulated financial, tax, or investment advice.
+
+<div align="center">
+
+**Know your money’s future before it happens.**
+
+</div>
