@@ -6,15 +6,43 @@ from datetime import datetime, timedelta, timezone
 
 UTC = timezone.utc
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from auth_utils import create_token, hash_password, validate_password, verify_password
+from auth_utils import create_token, hash_password, token_fingerprint, validate_password, verify_password
+from cache import (
+    bump_user_cache_version,
+    cache_get_json,
+    cache_set_json,
+    check_rate_limit,
+    get_user_cache_version,
+    make_cache_key,
+    revoke_token,
+)
 from config import get_settings
-from database import FinancialProfile, Scenario, SimulationRun, User, Goal
-from deps import get_current_user, get_db
-from schemas import ProfileIn, RegisterRequest, ScenarioIn, SimulateRequest, TokenResponse, GoalIn, GoalOut
+from database import FinancialProfile, Goal, Scenario, SimulationRun, User
+from deps import decode_token_claims, get_current_user, get_db, oauth2
+from explainer import KNOWLEDGE_BASE, explain_finances
+from planner import (
+    emi_affordability_check,
+    emergency_fund_plan,
+    parse_natural_language_scenario,
+    relocation_comparison,
+    reverse_goal_plan,
+)
+from schemas import (
+    DecisionAnalyzeRequest,
+    ExplainRequest,
+    GoalIn,
+    GoalOut,
+    ProfileIn,
+    RegisterRequest,
+    ScenarioIn,
+    ScenarioParseRequest,
+    SimulateRequest,
+    TokenResponse,
+)
 from simulation import (
     SCENARIO_TYPES,
     build_profile_dict,
@@ -27,6 +55,12 @@ from simulation import (
 )
 
 router = APIRouter()
+
+
+def _enforce_rate_limit(scope: str, identifier: str) -> None:
+    allowed, _ = check_rate_limit(scope, identifier)
+    if not allowed:
+        raise HTTPException(429, "Too many requests. Please wait a moment and try again.")
 
 
 def _scenario_to_dict(s: Scenario) -> dict:
@@ -73,6 +107,7 @@ def run_simulation_for_profile(
     scenario_rows: list[Scenario],
     simulation_mode: str = "moderate",
     goals: list[Goal] = None,
+    combine_scenarios: bool = False,
 ) -> dict:
     """Build full simulation payload from a profile and scenario ORM rows."""
     prof = build_profile_dict(p)
@@ -121,6 +156,36 @@ def run_simulation_for_profile(
             }
         )
 
+    if combine_scenarios and len(scenario_rows) > 1:
+        combined_shocks = [
+            {"scenario_type": s.scenario_type, "params": s.params or {}}
+            for s in scenario_rows
+            if s.scenario_type != "combined"
+        ]
+        if combined_shocks:
+            cbals, cgoals = simulate_timeline(
+                prof,
+                {"scenario_type": "combined", "params": {"shocks": combined_shocks}},
+                months,
+                simulation_mode,
+                goals_dicts,
+            )
+            cmets = calc_metrics(prof, cbals)
+            scenario_results.append(
+                {
+                    "id": -1,
+                    "name": f"Combined Stress ({len(combined_shocks)} shocks)",
+                    "scenario_type": "combined",
+                    "params": {"shocks": combined_shocks},
+                    "balances": [round(b) for b in cbals],
+                    "metrics": cmets,
+                    "goals": cgoals,
+                    "explanation": generate_scenario_explanation(
+                        prof, "combined", {"shocks": combined_shocks}, cmets, base_metrics
+                    ),
+                }
+            )
+
     best = worst = None
     if scenario_results:
         best = max(scenario_results, key=lambda r: r["metrics"]["runway"])
@@ -148,7 +213,9 @@ def run_simulation_for_profile(
 
 # ── AUTH ──────────────────────────────────
 @router.post("/auth/register", response_model=TokenResponse)
-def register(req: RegisterRequest, db: Session = Depends(get_db)):
+def register(req: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    _enforce_rate_limit("auth_register", client_ip)
     if not req.name.strip():
         raise HTTPException(400, "Name cannot be empty.")
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", req.email):
@@ -170,12 +237,24 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/auth/login", response_model=TokenResponse)
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    _enforce_rate_limit("auth_login", f"{client_ip}:{form.username}")
     user = db.query(User).filter(User.email == form.username).first()
     if not user or not verify_password(form.password, user.hashed_pw):
         raise HTTPException(401, "Incorrect email or password")
     token = create_token({"sub": user.email})
     return TokenResponse(access_token=token, user_name=user.name, user_email=user.email)
+
+
+@router.post("/auth/logout")
+def logout(token: str = Depends(oauth2)):
+    claims = decode_token_claims(token)
+    exp = int(claims.get("exp", 0))
+    now_ts = int(datetime.now(UTC).timestamp())
+    ttl = max(60, exp - now_ts)
+    revoke_token(token_fingerprint(token, claims), ttl)
+    return {"message": "Signed out"}
 
 
 @router.get("/auth/me")
@@ -207,6 +286,7 @@ def update_profile(data: ProfileIn, user: User = Depends(get_current_user), db: 
     p.updated_at = datetime.now(UTC)
     db.commit()
     db.refresh(p)
+    bump_user_cache_version(user.id)
     return {"message": "Profile saved", "profile": {k: v for k, v in p.__dict__.items() if not k.startswith("_")}}
 
 
@@ -224,6 +304,7 @@ def create_scenario(data: ScenarioIn, user: User = Depends(get_current_user), db
     db.add(s)
     db.commit()
     db.refresh(s)
+    bump_user_cache_version(user.id)
     return _scenario_to_dict(s)
 
 
@@ -238,6 +319,7 @@ def update_scenario(sid: int, data: ScenarioIn, user: User = Depends(get_current
     s.params = data.params
     db.commit()
     db.refresh(s)
+    bump_user_cache_version(user.id)
     return _scenario_to_dict(s)
 
 
@@ -248,14 +330,21 @@ def delete_scenario(sid: int, user: User = Depends(get_current_user), db: Sessio
         raise HTTPException(404, "Scenario not found")
     s.is_active = False
     db.commit()
+    bump_user_cache_version(user.id)
     return {"message": "Deleted"}
 
 
 @router.get("/scenarios/templates")
-def scenario_templates():
-    return [
+def scenario_templates(response: Response):
+    cache_key = "mm:scenarios:templates:v2"
+    cached = cache_get_json(cache_key)
+    if cached is not None:
+        response.headers["X-Cache"] = "HIT"
+        return cached
+    templates = [
         {
             "id": "salary-cut",
+            "scenario_type": "salary-cut",
             "name": "−30% salary",
             "icon": "📉",
             "desc": "Temporary pay cut",
@@ -263,6 +352,7 @@ def scenario_templates():
         },
         {
             "id": "job-loss",
+            "scenario_type": "job-loss",
             "name": "3-month job loss",
             "icon": "💼",
             "desc": "No salary for three months",
@@ -270,6 +360,7 @@ def scenario_templates():
         },
         {
             "id": "new-emi",
+            "scenario_type": "new-emi",
             "name": "New EMI (₹3,000)",
             "icon": "🏍️",
             "desc": "Phone or appliance loan",
@@ -277,13 +368,31 @@ def scenario_templates():
         },
         {
             "id": "rent-hike",
+            "scenario_type": "rent-hike",
             "name": "+₹2,000 rent",
             "icon": "🏠",
             "desc": "Fixed monthly increase",
             "default_params": {"amount": 2000, "start": 1},
         },
         {
+            "id": "relocation",
+            "scenario_type": "rent-hike",
+            "name": "City relocation (+₹8,000 rent)",
+            "icon": "📦",
+            "desc": "Moving to a higher-rent flat",
+            "default_params": {"amount": 8000, "start": 1},
+        },
+        {
+            "id": "family-support",
+            "scenario_type": "new-emi",
+            "name": "Family support (₹5,000/mo)",
+            "icon": "🤝",
+            "desc": "Monthly contribution sent home",
+            "default_params": {"amount": 5000, "dur": 12, "start": 1},
+        },
+        {
             "id": "lifestyle-up",
+            "scenario_type": "lifestyle-up",
             "name": "Lifestyle upgrade (+15%)",
             "icon": "✨",
             "desc": "Higher variable spending",
@@ -291,17 +400,38 @@ def scenario_templates():
         },
         {
             "id": "medical",
+            "scenario_type": "medical",
             "name": "Medical emergency (₹50k)",
             "icon": "🏥",
             "desc": "One-time hospital bill",
             "default_params": {"amount": 50000, "month": 3},
         },
+        {
+            "id": "income-boost",
+            "scenario_type": "income-boost",
+            "name": "Salary hike (+₹5,000/mo)",
+            "icon": "📈",
+            "desc": "Raise or side freelance income",
+            "default_params": {"amount": 5000, "dur": 12, "start": 1},
+        },
     ]
+    cache_set_json(cache_key, templates, ttl=3600)
+    response.headers["X-Cache"] = "MISS"
+    return templates
+
+
+@router.post("/scenarios/parse")
+def parse_scenario(req: ScenarioParseRequest, user: User = Depends(get_current_user)):
+    try:
+        return parse_natural_language_scenario(req.text)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
 
 
 # ── SIMULATE ──────────────────────────────
 @router.post("/simulate")
-def simulate(req: SimulateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def simulate(req: SimulateRequest, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _enforce_rate_limit("simulate", str(user.id))
     p = db.query(FinancialProfile).filter(FinancialProfile.user_id == user.id).first()
     if not p:
         raise HTTPException(400, "No profile found. Save your profile first.")
@@ -309,26 +439,37 @@ def simulate(req: SimulateRequest, user: User = Depends(get_current_user), db: S
         raise HTTPException(400, "Please set your income in your profile first.")
 
     scenario_ids = list(dict.fromkeys(req.scenario_ids))
-    scenario_rows: list[Scenario] = []
-    missing: list[int] = []
-    for sid in scenario_ids:
-        s = db.query(Scenario).filter(Scenario.id == sid, Scenario.user_id == user.id, Scenario.is_active == True).first()
-        if not s:
-            missing.append(sid)
-        else:
-            scenario_rows.append(s)
-    if missing:
-        raise HTTPException(404, f"Scenario(s) not found or inactive: {missing}")
+    ver = get_user_cache_version(user.id)
+    sim_cache_key = make_cache_key(
+        "sim", user.id, ver, sorted(scenario_ids), req.simulation_mode.lower(), req.combine_scenarios
+    )
+    result = cache_get_json(sim_cache_key)
+    cache_hit = result is not None
 
-    # Retrieve user's active goals
-    goals = db.query(Goal).filter(Goal.user_id == user.id, Goal.is_active == True).all()
+    if not cache_hit:
+        scenario_rows: list[Scenario] = []
+        missing: list[int] = []
+        for sid in scenario_ids:
+            s = db.query(Scenario).filter(Scenario.id == sid, Scenario.user_id == user.id, Scenario.is_active == True).first()
+            if not s:
+                missing.append(sid)
+            else:
+                scenario_rows.append(s)
+        if missing:
+            raise HTTPException(404, f"Scenario(s) not found or inactive: {missing}")
 
-    result = run_simulation_for_profile(p, scenario_rows, req.simulation_mode, goals)
+        goals = db.query(Goal).filter(Goal.user_id == user.id, Goal.is_active == True).all()
+        result = run_simulation_for_profile(
+            p, scenario_rows, req.simulation_mode, goals, combine_scenarios=req.combine_scenarios
+        )
+        cache_set_json(sim_cache_key, result)
+
+    response.headers["X-Cache"] = "HIT" if cache_hit else "MISS"
     run = SimulationRun(
         user_id=user.id,
         profile_snapshot=build_profile_dict(p),
         scenario_ids=scenario_ids,
-        result=result
+        result=result,
     )
     db.add(run)
     db.commit()
@@ -361,6 +502,7 @@ def create_goal(data: GoalIn, user: User = Depends(get_current_user), db: Sessio
     db.add(g)
     db.commit()
     db.refresh(g)
+    bump_user_cache_version(user.id)
     return g
 
 
@@ -383,6 +525,7 @@ def update_goal(gid: int, data: GoalIn, user: User = Depends(get_current_user), 
     
     db.commit()
     db.refresh(g)
+    bump_user_cache_version(user.id)
     return g
 
 
@@ -393,6 +536,7 @@ def delete_goal(gid: int, user: User = Depends(get_current_user), db: Session = 
         raise HTTPException(404, "Goal not found")
     g.is_active = False
     db.commit()
+    bump_user_cache_version(user.id)
     return {"message": "Goal deleted"}
 
 
@@ -433,8 +577,60 @@ def list_simulations(
 
 
 @router.get("/simulations/{run_id}")
-def get_simulation(run_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_simulation(run_id: int, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    cache_key = make_cache_key("sim_run", user.id, run_id)
+    cached = cache_get_json(cache_key)
+    if cached is not None:
+        response.headers["X-Cache"] = "HIT"
+        return cached
     run = db.query(SimulationRun).filter(SimulationRun.id == run_id, SimulationRun.user_id == user.id).first()
     if not run:
         raise HTTPException(404, "Simulation not found")
+    cache_set_json(cache_key, run.result)
+    response.headers["X-Cache"] = "MISS"
     return run.result
+
+
+# ── PGVECTOR EXPLAINER (RAG) ──────────────
+@router.get("/explain/topics")
+def explain_topics():
+    return [
+        {"slug": item["slug"], "title": item["title"], "category": item["category"]}
+        for item in KNOWLEDGE_BASE
+    ]
+
+
+@router.post("/explain")
+def explain(req: ExplainRequest, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _enforce_rate_limit("explain", str(user.id))
+    ver = get_user_cache_version(user.id)
+    cache_key = make_cache_key("explain", user.id, ver, req.question.strip().lower(), req.top_k)
+    cached = cache_get_json(cache_key)
+    if cached is not None:
+        response.headers["X-Cache"] = "HIT"
+        return {**cached, "cached": True}
+
+    payload = explain_finances(db, user, req.question.strip(), top_k=req.top_k)
+    cache_set_json(cache_key, payload)
+    response.headers["X-Cache"] = "MISS"
+    return {**payload, "cached": False}
+
+
+# ── DECISION PLANNER ──────────────────────
+@router.post("/plan/analyze")
+def analyze_decisions(
+    req: DecisionAnalyzeRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    p = db.query(FinancialProfile).filter(FinancialProfile.user_id == user.id).first()
+    if not p or not p.income:
+        raise HTTPException(400, "Please save your income profile in Settings first.")
+    prof = build_profile_dict(p)
+    proposed_rent = req.proposed_rent if req.proposed_rent > 0 else prof["rent"] + 5000
+    return {
+        "emi_affordability": emi_affordability_check(prof, horizon=req.horizon_months),
+        "emergency_fund": emergency_fund_plan(prof, extra_monthly_cut=req.extra_monthly_cut),
+        "reverse_goal": reverse_goal_plan(prof, req.goal_target_amount, req.goal_target_months),
+        "relocation": relocation_comparison(prof, proposed_rent, horizon=req.horizon_months),
+    }

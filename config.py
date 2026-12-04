@@ -39,6 +39,9 @@ class Settings:
     environment: str
     secret_key: str
     database_url: str
+    redis_url: str
+    cache_ttl_seconds: int
+    rate_limit_per_minute: int
     access_token_expire_minutes: int
     cors_origins: tuple[str, ...]
 
@@ -59,6 +62,11 @@ class Settings:
 
     history_default_limit: int
     history_max_limit: int
+
+    # Optional LLM synthesis for pgvector RAG explainer
+    llm_api_key: str
+    llm_model: str
+    llm_base_url: str
 
     @property
     def is_production(self) -> bool:
@@ -82,6 +90,9 @@ def get_settings() -> Settings:
         environment=env,
         secret_key=secret,
         database_url=os.getenv("MM_DATABASE_URL", "sqlite:///./money_mirror.db"),
+        redis_url=os.getenv("MM_REDIS_URL", "").strip(),
+        cache_ttl_seconds=_i("MM_CACHE_TTL_SECONDS", 300),
+        rate_limit_per_minute=_i("MM_RATE_LIMIT_PER_MINUTE", 60),
         access_token_expire_minutes=_i("MM_ACCESS_TOKEN_MINUTES", 60 * 24 * 7),
         cors_origins=_origins("MM_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"),
         default_horizon_months=_i("MM_DEFAULT_HORIZON_MONTHS", 12),
@@ -96,6 +107,9 @@ def get_settings() -> Settings:
         ef_months_recommended_min=_f("MM_EF_RECOMMENDED_MIN", 3.0),
         history_default_limit=_i("MM_HISTORY_DEFAULT_LIMIT", 10),
         history_max_limit=_i("MM_HISTORY_MAX_LIMIT", 50),
+        llm_api_key=os.getenv("MM_LLM_API_KEY", "").strip(),
+        llm_model=os.getenv("MM_LLM_MODEL", "gpt-4o-mini").strip(),
+        llm_base_url=os.getenv("MM_LLM_BASE_URL", "https://api.openai.com/v1").strip(),
     )
 
 

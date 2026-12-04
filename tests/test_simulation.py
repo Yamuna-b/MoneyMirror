@@ -108,7 +108,9 @@ def test_zero_income_metrics():
 
 def test_scenario_types_complete():
     assert "medical" in SCENARIO_TYPES
-    assert len(SCENARIO_TYPES) == 6
+    assert "income-boost" in SCENARIO_TYPES
+    assert "combined" in SCENARIO_TYPES
+    assert len(SCENARIO_TYPES) == 8
 
 
 @pytest.mark.parametrize(

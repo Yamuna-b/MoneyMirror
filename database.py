@@ -6,11 +6,20 @@ from datetime import datetime
 from pathlib import Path
 import logging
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, create_engine
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 from config import get_settings
+
+try:
+    from pgvector.sqlalchemy import Vector  # type: ignore
+    HAS_PGVECTOR = True
+except ImportError:  # pragma: no cover - optional when running SQLite-only locally
+    Vector = None
+    HAS_PGVECTOR = False
+
+EMBEDDING_DIM = 64
 
 logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent
@@ -51,6 +60,12 @@ Base = declarative_base()
 
 def init_db() -> None:
     try:
+        if not _is_sqlite and HAS_PGVECTOR:
+            try:
+                with engine.begin() as conn:
+                    conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            except SQLAlchemyError as ext_exc:
+                logger.warning("Could not enable pgvector extension automatically: %s", ext_exc)
         Base.metadata.create_all(bind=engine)
     except SQLAlchemyError as exc:
         if not _is_sqlite:
@@ -133,3 +148,18 @@ class SimulationRun(Base):
     result = Column(JSON)
     created_at = Column(DateTime, default=datetime.utcnow)
     user = relationship("User", back_populates="simulations")
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+    id = Column(Integer, primary_key=True, index=True)
+    slug = Column(String, unique=True, index=True, nullable=False)
+    title = Column(String, nullable=False)
+    category = Column(String, nullable=False)
+    content = Column(String, nullable=False)
+    tags = Column(JSON, default=list)
+    embedding = Column(
+        Vector(EMBEDDING_DIM) if (not _is_sqlite and HAS_PGVECTOR and Vector is not None) else JSON,
+        nullable=False,
+    )
+    created_at = Column(DateTime, default=datetime.utcnow)

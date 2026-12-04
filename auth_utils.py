@@ -1,7 +1,9 @@
 """Password hashing and JWT helpers."""
 from __future__ import annotations
 
+import hashlib
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 
 UTC = timezone.utc
@@ -41,5 +43,13 @@ def validate_password(pw: str) -> str | None:
 def create_token(data: dict) -> str:
     cfg = get_settings()
     to_encode = data.copy()
+    to_encode.setdefault("jti", str(uuid.uuid4()))
     to_encode["exp"] = datetime.now(UTC) + timedelta(minutes=cfg.access_token_expire_minutes)
     return jwt.encode(to_encode, cfg.secret_key, algorithm="HS256")
+
+
+def token_fingerprint(token: str, payload: dict | None = None) -> str:
+    """Return JWT jti if present, else a SHA-256 fingerprint for revocation."""
+    if payload and payload.get("jti"):
+        return str(payload["jti"])
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

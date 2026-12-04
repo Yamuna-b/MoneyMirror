@@ -1,0 +1,10 @@
+project_name         = "moneymirror"
+environment          = "prod"
+aws_region           = "ap-south-1"
+db_instance_class    = "db.t4g.micro"
+redis_node_type      = "cache.t4g.micro"
+desired_count        = 1
+single_nat_gateway   = true
+image_tag            = "latest"
+# cors_origins       = "https://moneymirror.yourdomain.com"
+# llm_api_key        = ""

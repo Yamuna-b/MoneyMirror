@@ -5,14 +5,20 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
+from cache import reset_cache_state
 from database import Base
 from deps import get_db
 from main import app
 
-# Set up test database (SQLite in-memory)
-TEST_DATABASE_URL = "sqlite:///./test_money_mirror.db"
-engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
+# Set up test database (SQLite in-memory with StaticPool)
+TEST_DATABASE_URL = "sqlite:///:memory:"
+engine = create_engine(
+    TEST_DATABASE_URL,
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -21,6 +27,13 @@ def setup_db():
     Base.metadata.create_all(bind=engine)
     yield
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def clean_cache():
+    reset_cache_state()
+    yield
+    reset_cache_state()
 
 
 @pytest.fixture
@@ -53,6 +66,13 @@ def test_health_check(client):
     data = res.json()
     assert data["status"] == "ok"
     assert data["database"] == "connected"
+    assert "redis" in data
+    assert "cache_backend" in data
+
+    metrics = client.get("/metrics")
+    assert metrics.status_code == 200
+    assert "moneymirror_http_requests_total" in metrics.text
+    assert "moneymirror_cache_events_total" in metrics.text
 
 
 def test_user_flow_auth_and_goals(client):

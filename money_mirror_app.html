@@ -3,407 +3,531 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Money Mirror — Know Your Financial Future</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"/>
+<title>MoneyMirror — Personal Cash-Flow Ledger &amp; Stress Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 :root {
-  --bg:      #08090f;
-  --s1:      #0e101a;
-  --s2:      #131624;
-  --s3:      #1b1e32;
-  --border:  rgba(255,255,255,0.05);
-  --border2: rgba(255,255,255,0.10);
-  --text:    #f1f3f9;
-  --text2:   #8a94b5;
-  --text3:   #4e5670;
-  --green:   #12e3a0;
-  --gd:      rgba(18,227,160,0.08);
-  --yellow:  #f3c63f;
-  --yd:      rgba(243,198,63,0.08);
-  --red:     #f85e5e;
-  --rd:      rgba(248,94,94,0.08);
-  --blue:    #4fa2ff;
-  --bd:      rgba(79,162,255,0.08);
-  --violet:  #8b5cf6;
-  --vd:      rgba(139,92,246,0.1);
-  --radius:  16px;
-  --rsm:     10px;
-  --shadow:  0 4px 30px rgba(0,0,0,0.5);
-  --glow:    0 0 50px rgba(139,92,246,0.05);
+  --bg:        #F6F4EF;
+  --surface:   #FFFFFF;
+  --inset:     #EFECE5;
+  --inset-2:   #E7E2D8;
+  --border:    #E2DDD3;
+  --border-2:  #CCC5B8;
+  --ink:       #18181B;
+  --ink-2:     #52525B;
+  --ink-3:     #71717A;
+
+  --brand:     #14532D;
+  --brand-h:   #0F3D21;
+  --brand-bg:  #ECFDF5;
+  --brand-bd:  #A7F3D0;
+
+  --navy:      #1E3A5F;
+  --navy-bg:   #EFF6FF;
+  --navy-bd:   #BFDBFE;
+
+  --green:     #15803D;
+  --green-bg:  #F0FDF4;
+  --green-bd:  #BBF7D0;
+
+  --amber:     #B45309;
+  --amber-bg:  #FFFBEB;
+  --amber-bd:  #FDE68A;
+
+  --red:       #B91C1C;
+  --red-bg:    #FEF2F2;
+  --red-bd:    #FECACA;
+
+  --radius:    10px;
+  --rsm:       6px;
+  --shadow:    0 1px 2px rgba(24,24,27,0.04), 0 4px 12px rgba(24,24,27,0.03);
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif:'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
+
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;font-size:15px}
-body{background:var(--bg);color:var(--text);font-family:'Sora',sans-serif;min-height:100vh;overflow-x:hidden}
-::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:#23273b;border-radius:2px}
-
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font-sans);
+  min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .hidden{display:none!important}
-.flex{display:flex}.fac{align-items:center}.fjc{justify-content:center}.fgap8{gap:8px}.fgap12{gap:12px}.fgap16{gap:16px}.fwrap{flex-wrap:wrap}
-.fw600{font-weight:600}.fs11{font-size:.7rem}.fs12{font-size:.75rem}.fs13{font-size:.8rem}.fs14{font-size:.85rem}
-.c2{color:var(--text2)}.c3{color:var(--text3)}
-.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt24{margin-top:24px}.mt32{margin-top:32px}
+.flex{display:flex}.fac{align-items:center}.fjb{justify-content:space-between}.fwrap{flex-wrap:wrap}
+.fgap8{gap:8px}.fgap12{gap:12px}.fgap16{gap:16px}
+.fw600{font-weight:600}.fw700{font-weight:700}
+.fs11{font-size:.72rem}.fs12{font-size:.78rem}.fs13{font-size:.84rem}.fs14{font-size:.9rem}
+.c2{color:var(--ink-2)}.c3{color:var(--ink-3)}
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt24{margin-top:24px}
 .mb4{margin-bottom:4px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}.mb24{margin-bottom:24px}
-.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}.violet{color:var(--violet)}.blue{color:var(--blue)}
+.green{color:var(--green)}.amber{color:var(--amber)}.red{color:var(--red)}.navy{color:var(--navy)}.brand{color:var(--brand)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 
+/* ── LANDING / AUTH SPLIT LEDGER ── */
 #page-landing{
-  min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:40px 24px;position:relative;overflow:hidden;
+  min-height:100vh;display:grid;grid-template-columns:1.15fr 0.85fr;
+  max-width:1200px;margin:0 auto;padding:40px 32px;gap:48px;align-items:center;
 }
-.land-glow{position:absolute;border-radius:50%;pointer-events:none;filter:blur(120px)}
-.lg1{width:700px;height:700px;background:rgba(139,92,246,.08);top:-150px;left:-150px}
-.lg2{width:500px;height:500px;background:rgba(18,227,160,.06);bottom:-80px;right:-80px}
-.land-badge{display:inline-flex;align-items:center;gap:8px;background:var(--vd);border:1px solid rgba(139,92,246,.2);padding:6px 18px;border-radius:50px;margin-bottom:24px;font-size:.75rem;color:#d8cfff;letter-spacing:.04em}
-.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--violet);animation:blink 2s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
-.land-title{font-size:clamp(2.8rem,7vw,5.2rem);font-weight:800;line-height:1.04;margin-bottom:20px;letter-spacing:-.03em}
-.land-title .g{background:linear-gradient(125deg,#8b5cf6 0%,#12e3a0 50%,#4fa2ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.land-sub{font-size:1.1rem;line-height:1.7;color:var(--text2);max-width:550px;margin:0 auto 36px;font-family:'Lora',serif;font-style:italic}
-.land-cta{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#8b5cf6,#4fa2ff);color:#fff;border:none;padding:16px 40px;border-radius:50px;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .3s;font-family:'Sora',sans-serif;box-shadow:0 8px 30px rgba(139,92,246,.3);letter-spacing:.01em}
-.land-cta:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(139,92,246,.45)}
-.land-chips{display:flex;gap:12px;margin-top:54px;flex-wrap:wrap;justify-content:center;position:relative;z-index:1}
-.lchip{display:flex;align-items:center;gap:7px;background:var(--s1);border:1px solid var(--border);padding:9px 18px;border-radius:50px;font-size:.75rem;color:var(--text2)}
+.land-left{display:flex;flex-direction:column;gap:24px}
+.land-mark{
+  display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:1rem;
+  letter-spacing:-0.01em;color:var(--ink);
+}
+.brand-box{
+  width:28px;height:28px;border-radius:6px;background:var(--brand);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:.78rem;font-weight:700;
+}
+.land-title{
+  font-family:var(--font-serif);font-size:clamp(2.6rem,4.8vw,4rem);
+  font-weight:400;line-height:1.06;letter-spacing:-0.02em;color:var(--ink);
+}
+.land-title em{font-style:italic;color:var(--brand)}
+.land-sub{font-size:1rem;line-height:1.65;color:var(--ink-2);max-width:520px}
+.land-list{list-style:none;display:flex;flex-direction:column;gap:10px;max-width:520px}
+.land-list li{
+  display:flex;align-items:flex-start;gap:10px;font-size:.86rem;color:var(--ink-2);line-height:1.5;
+}
+.land-list li::before{
+  content:'—';color:var(--brand);font-family:var(--font-mono);font-weight:700;flex-shrink:0;
+}
+.ledger-preview{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;box-shadow:var(--shadow);max-width:520px;
+}
+.lp-head{
+  display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;
+  border-bottom:1px solid var(--border);margin-bottom:12px;
+  font-size:.72rem;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;
+}
+.lp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.lp-k{font-size:.7rem;color:var(--ink-3);margin-bottom:3px}
+.lp-v{font-family:var(--font-mono);font-size:1.08rem;font-weight:700;color:var(--ink)}
 
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:500;backdrop-filter:blur(8px)}
-.modal{background:var(--s1);border:1px solid var(--border2);border-radius:20px;padding:36px;width:100%;max-width:420px;position:relative;box-shadow:var(--shadow)}
-.modal-title{font-size:1.4rem;font-weight:700;margin-bottom:4px}
-.modal-sub{font-size:.8rem;color:var(--text2);margin-bottom:28px}
-.modal-tabs{display:flex;gap:0;margin-bottom:28px;background:var(--s2);border-radius:50px;padding:4px}
-.mtab{flex:1;padding:9px;border-radius:50px;font-size:.78rem;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;color:var(--text2)}
-.mtab.on{background:var(--s3);color:var(--text)}
-.form-row{margin-bottom:16px}
-.flabel{font-size:.68rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block}
-.finput{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:12px 14px;color:var(--text);font-size:.88rem;font-family:'Sora',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
-.finput:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(139,92,246,.15)}
-.finput::placeholder{color:var(--text3)}
-.fhint{font-size:.64rem;color:var(--text3);margin-top:4px}
-.auth-btn{width:100%;background:linear-gradient(135deg,#8b5cf6,#4fa2ff);color:#fff;border:none;padding:13px;border-radius:50px;font-size:.88rem;font-weight:700;cursor:pointer;transition:all .3s;font-family:'Sora',sans-serif;margin-top:6px}
-.auth-btn:hover{opacity:.95;transform:translateY(-1px)}
+.auth-panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:32px;box-shadow:var(--shadow);width:100%;max-width:430px;justify-self:center;
+}
+.auth-panel-title{font-size:1.25rem;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px}
+.auth-panel-sub{font-size:.82rem;color:var(--ink-2);margin-bottom:22px}
+.modal-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:22px;
+  background:var(--inset);border:1px solid var(--border);border-radius:8px;padding:4px;
+}
+.mtab{
+  padding:8px;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;
+  text-align:center;color:var(--ink-2);transition:all .15s;
+}
+.mtab.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,0.06)}
+
+.form-row{margin-bottom:14px}
+.flabel{
+  font-size:.72rem;font-weight:600;color:var(--ink-2);margin-bottom:5px;display:block;
+}
+.finput{
+  width:100%;background:var(--surface);border:1px solid var(--border-2);border-radius:var(--rsm);
+  padding:10px 12px;color:var(--ink);font-size:.88rem;font-family:var(--font-sans);
+  outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.finput:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(20,83,45,0.1)}
+.finput::placeholder{color:var(--ink-3);opacity:.7}
+.fhint{font-size:.7rem;color:var(--ink-3);margin-top:4px;display:block}
+.auth-btn{
+  width:100%;background:var(--brand);color:#fff;border:none;padding:11px 16px;
+  border-radius:var(--rsm);font-size:.88rem;font-weight:600;cursor:pointer;
+  transition:background .15s;font-family:var(--font-sans);margin-top:6px;
+}
+.auth-btn:hover{background:var(--brand-h)}
 .auth-error{
-  font-size:.75rem;color:var(--red);margin-top:10px;text-align:center;
-  background:rgba(248,94,94,0.08);border:1px solid rgba(248,94,94,0.20);
-  padding:9px 14px;border-radius:8px;line-height:1.5;
+  font-size:.78rem;color:var(--red);margin:10px 0;background:var(--red-bg);
+  border:1px solid var(--red-bd);padding:9px 12px;border-radius:var(--rsm);line-height:1.45;
 }
 
-#page-app{min-height:100vh;display:flex;flex-direction:column}
-.topbar{position:sticky;top:0;z-index:200;background:rgba(8,9,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.topbar-logo{font-size:1.15rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;cursor:pointer}
-.topbar-logo span{color:var(--green)}
-.topbar-nav-wrap{display:flex;align-items:center;flex:1;justify-content:center}
-.nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;background:var(--s2);border:1px solid var(--border);border-radius:10px;color:var(--text);cursor:pointer;font-size:1.1rem}
-.topbar-nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
-.tnav{padding:8px 16px;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer;color:var(--text2);transition:all .2s;background:none;border:none;font-family:'Sora',sans-serif}
-.tnav:hover{color:var(--text);background:var(--s2)}
-.tnav.on{color:var(--text);background:var(--s2)}
-
-.topbar-right{display:flex;align-items:center;gap:12px;position:relative}
-.user-chip{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--border);padding:6px 14px;border-radius:50px;font-size:.72rem;color:var(--text);cursor:pointer;user-select:none;transition:border-color .2s}
-.user-chip:hover{border-color:var(--border2)}
-.user-avatar{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--blue));display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#fff}
-.dropdown-icon{font-size:.6rem;color:var(--text2)}
-
-.profile-dropdown{
-  position:absolute;top:42px;right:0;width:160px;background:var(--s2);border:1px solid var(--border2);
-  border-radius:var(--rsm);padding:6px;box-shadow:var(--shadow);z-index:300;animation:fadeUp .2s ease;
+/* ── APP SHELL (SIDEBAR + WORKSPACE) ── */
+#page-app{min-height:100vh;display:flex;background:var(--bg)}
+.sidebar{
+  width:244px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:20px 14px;
 }
-.dropdown-item{
-  width:100%;text-align:left;padding:8px 12px;font-size:.75rem;color:var(--text2);background:none;border:none;
-  cursor:pointer;border-radius:6px;font-family:'Sora',sans-serif;transition:all .2s;
+.side-brand{
+  display:flex;align-items:center;gap:10px;padding:6px 10px 18px;
+  border-bottom:1px solid var(--border);margin-bottom:14px;cursor:pointer;
+  font-weight:700;font-size:1rem;letter-spacing:-0.01em;
 }
-.dropdown-item:hover{color:var(--text);background:var(--s3)}
-.dropdown-item.danger:hover{color:var(--red);background:var(--rd)}
+.side-nav{display:flex;flex-direction:column;gap:3px;flex:1}
+.tnav{
+  width:100%;text-align:left;padding:9px 12px;border-radius:var(--rsm);
+  font-size:.84rem;font-weight:500;cursor:pointer;color:var(--ink-2);
+  background:transparent;border:1px solid transparent;font-family:var(--font-sans);
+  display:flex;align-items:center;justify-content:space-between;transition:all .15s;
+}
+.tnav:hover{color:var(--ink);background:var(--inset)}
+.tnav.on{
+  color:var(--brand);background:var(--brand-bg);border-color:var(--brand-bd);font-weight:600;
+}
+.side-foot{
+  border-top:1px solid var(--border);padding-top:14px;margin-top:12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.user-row{display:flex;align-items:center;gap:10px;padding:4px 6px}
+.user-avatar{
+  width:30px;height:30px;border-radius:6px;background:var(--inset-2);color:var(--ink);
+  display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;
+  font-family:var(--font-mono);flex-shrink:0;border:1px solid var(--border-2);
+}
+.user-meta{min-width:0;flex:1}
+.user-name{font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-email{font-size:.7rem;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.app-content{flex:1;max-width:1150px;margin:0 auto;width:100%;padding:32px 24px 80px}
-.page-view{display:none;animation:fadeUp .35s ease}
+.mobile-bar{
+  display:none;position:sticky;top:0;z-index:200;background:var(--surface);
+  border-bottom:1px solid var(--border);padding:0 16px;height:56px;
+  align-items:center;justify-content:space-between;
+}
+.nav-toggle{
+  background:var(--inset);border:1px solid var(--border);border-radius:var(--rsm);
+  padding:6px 10px;font-size:1rem;cursor:pointer;color:var(--ink);
+}
+
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.app-content{flex:1;max-width:1120px;width:100%;margin:0 auto;padding:28px 32px 64px}
+.page-view{display:none;animation:fadeIn .18s ease}
 .page-view.on{display:block}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 
-.page-header{margin-bottom:32px}
-.page-title{font-size:1.6rem;font-weight:800;margin-bottom:6px;letter-spacing:-.02em}
-.page-sub{font-size:.82rem;color:var(--text2);line-height:1.6}
-.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.15)}
-.card-title{font-size:.82rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:18px}
-.divider{height:1px;background:var(--border);margin:24px 0}
-.tag{font-size:.64rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:3px 9px;border-radius:4px;display:inline-flex;align-items:center}
-.tag-green{background:var(--gd);color:var(--green);border:1px solid rgba(18,227,160,.15)}
-.tag-yellow{background:var(--yd);color:var(--yellow);border:1px solid rgba(243,198,63,.15)}
-.tag-red{background:var(--rd);color:var(--red);border:1px solid rgba(248,94,94,.15)}
-.tag-blue{background:var(--bd);color:var(--blue);border:1px solid rgba(79,162,255,.15)}
-.tag-violet{background:var(--vd);color:var(--violet);border:1px solid rgba(139,92,246,.15)}
-
-.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:50px;font-size:.8rem;font-weight:700;cursor:pointer;border:none;font-family:'Sora',sans-serif;transition:all .25s;justify-content:center}
-.btn-primary{background:linear-gradient(135deg,#8b5cf6,#4fa2ff);color:#fff;box-shadow:0 4px 16px rgba(139,92,246,.2)}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(139,92,246,.3)}
-.btn-green{background:linear-gradient(135deg,#12e3a0,#0d9f70);color:#08090f;box-shadow:0 4px 16px rgba(18,227,160,.15)}
-.btn-green:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(18,227,160,.25)}
-.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
-.btn-ghost:hover{color:var(--text);border-color:var(--text2);background:var(--s2)}
-.btn-sm{padding:7px 14px;font-size:.72rem}
-.btn-danger{background:var(--rd);color:var(--red);border:1px solid rgba(248,94,94,.15)}
-.btn-danger:hover{background:rgba(248,94,94,.15)}
-
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.form-group{display:flex;flex-direction:column;gap:6px}
-
-.range-group{margin-bottom:16px}
-.rr{display:flex;justify-content:space-between;margin-bottom:6px;align-items:center}
-.rl{font-size:.75rem;color:var(--text2)}
-.rv{font-size:.85rem;font-weight:700;color:var(--text)}
-input[type=range]{width:100%;-webkit-appearance:none;height:4px;background:var(--s3);border-radius:2px;outline:none;cursor:pointer}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--violet);box-shadow:0 2px 8px rgba(139,92,246,.4);cursor:pointer;transition:transform .2s}
-input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
-
-.emi-row{display:grid;grid-template-columns:1fr 140px 34px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
-.emi-row:last-child{border-bottom:none}
-.emi-rm{background:none;border:none;color:var(--text3);cursor:pointer;font-size:1.1rem;padding:4px;border-radius:6px;transition:color .2s}
-.emi-rm:hover{color:var(--red)}
-.add-emi-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px dashed var(--border2);color:var(--text2);padding:9px 16px;border-radius:var(--rsm);font-size:.75rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Sora',sans-serif;margin-top:8px}
-.add-emi-btn:hover{border-color:var(--violet);color:var(--violet)}
-
-.prog{height:6px;background:var(--s3);border-radius:3px;overflow:hidden;margin-top:6px}
-.prog-fill{height:100%;border-radius:3px;transition:width 1s ease}
-.pf-g{background:linear-gradient(90deg,#12e3a0,#0d9f70)}
-.pf-y{background:linear-gradient(90deg,#f3c63f,#bf9826)}
-.pf-r{background:linear-gradient(90deg,#f85e5e,#c43b3b)}
-.pf-b{background:linear-gradient(90deg,#4fa2ff,#1a75d9)}
-.pf-v{background:linear-gradient(90deg,#8b5cf6,#6333c4)}
-
-.mcard{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,0.12)}
-.mcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--mc-accent,var(--violet))}
-.mc-lbl{font-size:.64rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
-.mc-val{font-size:1.8rem;font-weight:800;line-height:1;margin-bottom:6px}
-.mc-sub{font-size:.7rem;color:var(--text2);line-height:1.4}
-
-.insight{background:var(--s2);border:1px solid var(--border);border-left:4px solid var(--violet);border-radius:var(--radius);padding:18px 22px}
-.insight-label{font-size:.65rem;font-weight:700;color:var(--violet);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
-.insight-text{font-size:.88rem;line-height:1.7;color:var(--text2);font-family:'Lora',serif;font-style:italic}
-.insight-text strong{color:var(--text);font-style:normal;font-family:'Sora',sans-serif;font-weight:600}
-
-.target-bar-wrap{background:var(--s2);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px}
-.tb-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.tb-title{font-size:.78rem;font-weight:700}
-.tb-gap{font-size:.76rem;font-weight:700}
-.tb-bar{position:relative;height:12px;background:var(--s3);border-radius:6px;overflow:visible}
-.tb-fill{position:absolute;top:0;left:0;height:100%;border-radius:6px;transition:width 1s ease;z-index:1}
-.tb-target-line{position:absolute;top:-4px;height:20px;width:3px;background:var(--yellow);border-radius:2px;z-index:2;box-shadow:0 0 6px var(--yellow)}
-.tb-labels{display:flex;justify-content:space-between;font-size:.62rem;color:var(--text3);margin-top:6px}
-
-.chart-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
-.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px}
-.chart-title{font-size:.85rem;font-weight:700;color:var(--text)}
-.chart-legend{display:flex;gap:16px;flex-wrap:wrap}
-.cl-item{display:flex;align-items:center;gap:6px;font-size:.68rem;color:var(--text2)}
-.cl-dot{width:8px;height:8px;border-radius:50%}
-.chart-wrap{position:relative;height:260px}
-
-.scenario-list{display:flex;flex-direction:column;gap:10px}
-.scard{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;align-items:center;gap:16px;transition:all .2s;cursor:pointer;position:relative}
-.scard:hover{border-color:var(--border2);background:rgba(255,255,255,0.01)}
-.scard.selected{border-color:rgba(139,92,246,.4);background:var(--vd)}
-.scard-icon{font-size:1.5rem;flex-shrink:0;width:44px;height:44px;background:var(--s2);border-radius:12px;display:flex;align-items:center;justify-content:center}
-.scard-info{flex:1}
-.scard-name{font-size:.85rem;font-weight:700;margin-bottom:3px}
-.scard-desc{font-size:.72rem;color:var(--text2)}
-.scard-check{width:20px;height:20px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;color:transparent;font-weight:700;font-size:.7rem}
-.scard.selected .scard-check{background:var(--violet);border-color:var(--violet);color:#fff}
-
-.comp-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
-.comp-table{width:100%;border-collapse:collapse;min-width:640px}
-.comp-table th{padding:14px 18px;text-align:left;background:var(--s2);font-size:.65rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border)}
-.comp-table td{padding:14px 18px;font-size:.8rem;color:var(--text2);border-bottom:1px solid var(--border)}
-.comp-table tr:last-child td{border-bottom:none}
-.comp-table td.col-name{color:var(--text);font-weight:600}
-.best-badge{font-size:.58rem;font-weight:800;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:var(--gd);color:var(--green);border:1px solid rgba(18,227,160,.2);margin-left:6px;letter-spacing:.06em}
-.rb-worst{font-size:.58rem;font-weight:800;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:var(--rd);color:var(--red);border:1px solid rgba(248,94,94,.2);margin-left:6px;letter-spacing:.06em}
-
-.advice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.adv{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:18px;transition:border-color .2s}
-.adv-icon{font-size:1.4rem;margin-bottom:8px}
-.adv-title{font-size:.82rem;font-weight:700;margin-bottom:6px}
-.adv-desc{font-size:.72rem;line-height:1.6;color:var(--text2)}
-.adv.good{border-color:rgba(18,227,160,.15)}
-.adv.warn{border-color:rgba(243,198,63,.15)}
-.adv.bad{border-color:rgba(248,94,94,.15)}
-
-.goals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.goal-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:all .2s;position:relative}
-.goal-card:hover{border-color:var(--border2)}
-.goal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
-.goal-title{font-size:.88rem;font-weight:700;color:var(--text)}
-.goal-category{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--violet)}
-.goal-stat{font-size:1.3rem;font-weight:800;color:var(--text);margin-bottom:4px}
-.goal-meta{font-size:.7rem;color:var(--text2);line-height:1.4}
-.goal-actions{margin-top:16px;display:flex;justify-content:flex-end;gap:8px}
-
-.saved-item{display:flex;align-items:center;gap:12px;padding:14px;background:var(--s1);border:1px solid var(--border);border-radius:var(--rsm);transition:border-color .2s}
-.saved-item:hover{border-color:var(--border2)}
-.si-icon{font-size:1.3rem;width:40px;height:40px;background:var(--s2);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.si-name{font-size:.82rem;font-weight:700;margin-bottom:2px}
-.si-meta{font-size:.68rem;color:var(--text3)}
-.si-actions{margin-left:auto;display:flex;gap:8px}
-
-.hist-item{display:flex;align-items:center;gap:14px;padding:14px;background:var(--s1);border:1px solid var(--border);border-radius:var(--rsm);cursor:pointer;transition:all .2s}
-.hist-item:hover{border-color:var(--border2);background:var(--s2)}
-.hi-date{font-size:.72rem;color:var(--text3);margin-bottom:3px}
-.hi-title{font-size:.82rem;font-weight:600}
-.hi-badges{display:flex;gap:6px;margin-top:4px}
-
-.spin-overlay{position:fixed;inset:0;background:rgba(8,9,15,.9);display:flex;align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(8px)}
-.spinner{width:48px;height:48px;border:3px solid var(--border2);border-top-color:var(--violet);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
-@keyframes spin{to{transform:rotate(360deg)}}
-.spin-text{font-size:.85rem;color:var(--text2);text-align:center}
-
-.empty{text-align:center;padding:48px 24px;color:var(--text3)}
-.empty-icon{font-size:2.8rem;margin-bottom:14px}
-.empty-text{font-size:.85rem;line-height:1.6}
-
-.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:var(--s3);border:1px solid var(--border2);padding:12px 24px;border-radius:50px;font-size:.8rem;color:var(--text);z-index:1000;animation:toastIn .3s ease;white-space:nowrap;box-shadow:var(--shadow)}
-@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-
-.wizard-card{
-  background:linear-gradient(135deg,rgba(139,92,246,0.06),rgba(79,162,255,0.04));
-  border:1px solid rgba(139,92,246,0.15);border-radius:var(--radius);padding:24px;
+.page-header{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:24px;
 }
-.wiz-title{font-size:1.05rem;font-weight:700;margin-bottom:16px}
-.wiz-step{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px;transition:opacity 0.3s}
+.page-title{
+  font-family:var(--font-serif);font-size:2rem;font-weight:400;
+  letter-spacing:-0.02em;line-height:1.1;color:var(--ink);
+}
+.page-sub{font-size:.84rem;color:var(--ink-2);margin-top:4px;line-height:1.5}
+
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px 22px;box-shadow:var(--shadow);
+}
+.card-inset{background:var(--inset);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.card-title{
+  font-size:.72rem;font-weight:700;color:var(--ink-3);text-transform:uppercase;
+  letter-spacing:.07em;margin-bottom:14px;
+}
+
+.tag{
+  font-size:.7rem;font-weight:600;padding:3px 9px;border-radius:4px;
+  display:inline-flex;align-items:center;gap:4px;border:1px solid transparent;
+}
+.tag-green{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.tag-amber{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-bd)}
+.tag-red{background:var(--red-bg);color:var(--red);border-color:var(--red-bd)}
+.tag-navy{background:var(--navy-bg);color:var(--navy);border-color:var(--navy-bd)}
+.tag-neutral{background:var(--inset);color:var(--ink-2);border-color:var(--border-2)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 16px;border-radius:var(--rsm);font-size:.82rem;font-weight:600;
+  cursor:pointer;border:1px solid transparent;font-family:var(--font-sans);transition:all .15s;
+}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-h)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-navy:hover{opacity:.92}
+.btn-ghost{background:var(--surface);color:var(--ink-2);border-color:var(--border-2)}
+.btn-ghost:hover{color:var(--ink);background:var(--inset)}
+.btn-danger{background:var(--red-bg);color:var(--red);border-color:var(--red-bd)}
+.btn-danger:hover{background:#FEE2E2}
+.btn-sm{padding:6px 11px;font-size:.75rem}
+
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+
+.range-group{margin-bottom:14px}
+.rr{display:flex;justify-content:space-between;margin-bottom:5px;align-items:center}
+.rl{font-size:.78rem;color:var(--ink-2)}
+.rv{font-family:var(--font-mono);font-size:.84rem;font-weight:600;color:var(--ink)}
+input[type=range]{
+  width:100%;-webkit-appearance:none;height:4px;background:var(--inset-2);
+  border-radius:2px;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:var(--brand);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.25);cursor:pointer;
+}
+
+.emi-row{
+  display:grid;grid-template-columns:1fr 150px 36px;gap:10px;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.emi-row:last-child{border-bottom:none}
+.emi-rm{
+  background:none;border:1px solid transparent;color:var(--ink-3);cursor:pointer;
+  font-size:1rem;padding:5px;border-radius:var(--rsm);
+}
+.emi-rm:hover{color:var(--red);background:var(--red-bg)}
+.add-emi-btn{
+  display:inline-flex;align-items:center;gap:6px;background:var(--inset);
+  border:1px dashed var(--border-2);color:var(--ink-2);padding:8px 14px;
+  border-radius:var(--rsm);font-size:.78rem;font-weight:600;cursor:pointer;
+  font-family:var(--font-sans);margin-top:8px;
+}
+.add-emi-btn:hover{border-color:var(--brand);color:var(--brand)}
+
+.prog{height:6px;background:var(--inset-2);border-radius:3px;overflow:hidden;margin-top:8px}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease}
+.pf-g{background:var(--green)}.pf-y{background:var(--amber)}.pf-r{background:var(--red)}.pf-b{background:var(--navy)}
+
+/* ── KPI METRIC CARDS ── */
+.mcard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px 18px;box-shadow:var(--shadow);border-top:3px solid var(--mc-accent,var(--brand));
+}
+.mc-lbl{font-size:.68rem;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+.mc-val{
+  font-family:var(--font-mono);font-variant-numeric:tabular-nums;
+  font-size:1.65rem;font-weight:700;line-height:1.1;margin:8px 0 6px;color:var(--ink);
+}
+.mc-sub{font-size:.74rem;color:var(--ink-2);line-height:1.4}
+
+.insight-box{
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--brand);
+  border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);
+}
+.insight-text{font-size:.9rem;line-height:1.65;color:var(--ink-2)}
+.insight-text strong{color:var(--ink);font-weight:600;font-family:var(--font-mono)}
+
+.target-bar-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;box-shadow:var(--shadow)}
+.tb-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.tb-title{font-size:.82rem;font-weight:600}
+.tb-gap{font-family:var(--font-mono);font-size:.8rem;font-weight:700}
+.tb-bar{position:relative;height:10px;background:var(--inset-2);border-radius:5px;overflow:visible}
+.tb-fill{position:absolute;top:0;left:0;height:100%;border-radius:5px;transition:width .6s ease}
+.tb-target-line{position:absolute;top:-4px;height:18px;width:2px;background:var(--ink);border-radius:1px;z-index:2}
+.tb-labels{display:flex;justify-content:space-between;font-size:.7rem;color:var(--ink-3);margin-top:6px;font-family:var(--font-mono)}
+
+.dash-charts-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.chart-wrap{position:relative;height:270px}
+
+.exp-row{margin-bottom:10px}
+.exp-row:last-child{margin-bottom:0}
+.exp-meta{display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:4px}
+.exp-track{height:7px;background:var(--inset);border-radius:4px;overflow:hidden}
+.exp-bar{height:100%;background:var(--navy);border-radius:4px}
+
+.scenario-list{display:flex;flex-direction:column;gap:8px}
+.scard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rsm);
+  padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .15s;
+}
+.scard:hover{border-color:var(--border-2);background:var(--inset)}
+.scard.selected{border-color:var(--brand);background:var(--brand-bg)}
+.scard-icon{
+  width:34px;height:34px;border-radius:6px;background:var(--inset);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;
+}
+.scard-info{flex:1;min-width:0}
+.scard-name{font-size:.84rem;font-weight:600;color:var(--ink)}
+.scard-desc{font-size:.74rem;color:var(--ink-2)}
+.scard-check{
+  width:20px;height:20px;border-radius:4px;border:1.5px solid var(--border-2);
+  display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:transparent;
+}
+.scard.selected .scard-check{background:var(--brand);border-color:var(--brand);color:#fff}
+
+.comp-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface)}
+.comp-table{width:100%;border-collapse:collapse;min-width:660px}
+.comp-table th{
+  padding:11px 14px;text-align:left;background:var(--inset);font-size:.68rem;font-weight:700;
+  color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);
+}
+.comp-table td{
+  padding:12px 14px;font-size:.82rem;color:var(--ink-2);border-bottom:1px solid var(--border);
+  font-variant-numeric:tabular-nums;
+}
+.comp-table tr:last-child td{border-bottom:none}
+.comp-table td.col-name{color:var(--ink);font-weight:600}
+
+.advice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.adv{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.adv.good{border-left:3px solid var(--green)}
+.adv.warn{border-left:3px solid var(--amber)}
+.adv.bad{border-left:3px solid var(--red)}
+.adv-title{font-size:.86rem;font-weight:700;margin-bottom:5px;color:var(--ink)}
+.adv-desc{font-size:.78rem;line-height:1.55;color:var(--ink-2)}
+
+.goals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.goal-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.goal-header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px}
+.goal-category{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.goal-title{font-size:.94rem;font-weight:700;color:var(--ink);margin-top:2px}
+.goal-stat{font-family:var(--font-mono);font-size:1.35rem;font-weight:700;color:var(--ink);margin-bottom:4px}
+.goal-meta{font-size:.76rem;color:var(--ink-2);line-height:1.45}
+.goal-actions{margin-top:14px;display:flex;justify-content:flex-end;gap:8px}
+
+.saved-item{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--rsm);
+}
+.si-icon{
+  width:36px;height:36px;background:var(--inset);border:1px solid var(--border);
+  border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.si-name{font-size:.84rem;font-weight:600;color:var(--ink)}
+.si-meta{font-size:.73rem;color:var(--ink-2)}
+.si-actions{margin-left:auto;display:flex;gap:6px}
+
+.hist-item{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--rsm);cursor:pointer;transition:all .15s;
+}
+.hist-item:hover{border-color:var(--brand);background:var(--inset)}
+.hi-date{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-3);margin-bottom:3px}
+.hi-title{font-size:.86rem;font-weight:600;color:var(--ink)}
+.hi-badges{display:flex;gap:6px;margin-top:6px}
+
+/* ── PGVECTOR EXPLAINER ── */
+.explainer-panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow);margin-bottom:20px;
+}
+.prompt-chip{
+  background:var(--inset);border:1px solid var(--border-2);color:var(--ink-2);
+  padding:5px 10px;border-radius:999px;font-size:.74rem;font-weight:500;cursor:pointer;
+  font-family:var(--font-sans);transition:all .15s;
+}
+.prompt-chip:hover{background:var(--brand-bg);border-color:var(--brand-bd);color:var(--brand)}
+.rag-answer{
+  margin-top:16px;background:var(--inset);border:1px solid var(--border);
+  border-left:3px solid var(--navy);border-radius:var(--rsm);padding:16px;
+}
+.rag-source{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rsm);
+  padding:10px 12px;margin-top:8px;font-size:.78rem;
+}
+
+.wizard-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.wiz-title{font-family:var(--font-serif);font-size:1.5rem;margin-bottom:6px}
+.wiz-step{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
 .wiz-step:last-child{margin-bottom:0}
 .wiz-num{
-  width:24px;height:24px;border-radius:50%;background:var(--s3);border:1px solid var(--border2);
-  display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--text2);flex-shrink:0;
+  width:24px;height:24px;border-radius:50%;background:var(--inset);border:1px solid var(--border-2);
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);
+  font-size:.72rem;font-weight:700;color:var(--ink-2);flex-shrink:0;
 }
-.wiz-step.active .wiz-num{background:var(--violet);color:#fff;border-color:var(--violet)}
-.wiz-step.completed .wiz-num{background:var(--green);color:var(--bg);border-color:var(--green)}
-.wiz-step.completed .wiz-heading{color:var(--green);text-decoration:line-through}
-.wiz-step.disabled{opacity:0.4;pointer-events:none}
-.wiz-content{flex:1}
-.wiz-heading{font-size:.82rem;font-weight:700;margin-bottom:3px}
-.wiz-body{font-size:.72rem;color:var(--text2);line-height:1.5}
+.wiz-step.active .wiz-num{background:var(--brand);color:#fff;border-color:var(--brand)}
+.wiz-step.completed .wiz-num{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.wiz-step.disabled{opacity:.45;pointer-events:none}
+.wiz-heading{font-size:.86rem;font-weight:600;margin-bottom:2px}
+.wiz-body{font-size:.78rem;color:var(--ink-2);line-height:1.45}
 
-/* Tooltip Styles */
-.tooltip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  margin-left: 6px;
+.tooltip{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.tooltip-icon{
+  font-family:var(--font-mono);font-size:.64rem;color:var(--ink-3);background:var(--inset);
+  width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--border-2);font-weight:700;
 }
-.tooltip-icon {
-  font-size: 0.65rem;
-  color: var(--text3);
-  background: var(--s2);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  transition: all 0.2s;
-  font-weight: 700;
+.tooltip-text{
+  visibility:hidden;width:220px;background:var(--ink);color:#fff;text-align:left;border-radius:6px;
+  padding:8px 10px;position:absolute;z-index:99;bottom:130%;left:50%;transform:translateX(-50%);
+  opacity:0;transition:opacity .15s;font-size:.72rem;font-weight:400;line-height:1.4;
+  text-transform:none;letter-spacing:normal;pointer-events:none;
 }
-.tooltip:hover .tooltip-icon, .tooltip:focus .tooltip-icon {
-  color: var(--text2);
-  border-color: var(--text2);
+.tooltip:hover .tooltip-text,.tooltip:focus .tooltip-text{visibility:visible;opacity:1}
+
+.empty{text-align:center;padding:36px 20px;color:var(--ink-3)}
+.empty-icon{font-size:2rem;margin-bottom:8px}
+.empty-text{font-size:.84rem;line-height:1.5;color:var(--ink-2)}
+
+.spin-overlay{
+  position:fixed;inset:0;background:rgba(246,244,239,0.85);display:flex;align-items:center;
+  justify-content:center;z-index:999;backdrop-filter:blur(3px);
 }
-.tooltip-text {
-  visibility: hidden;
-  width: 220px;
-  background-color: var(--s2);
-  color: var(--text2);
-  text-align: left;
-  border-radius: 8px;
-  padding: 10px 12px;
-  position: absolute;
-  z-index: 99;
-  bottom: 125%;
-  left: 50%;
-  transform: translateX(-50%);
-  opacity: 0;
-  transition: opacity 0.25s, transform 0.25s;
-  font-size: 0.7rem;
-  font-weight: normal;
-  text-transform: none;
-  letter-spacing: normal;
-  line-height: 1.4;
-  border: 1px solid var(--border2);
-  box-shadow: var(--shadow);
-  pointer-events: none;
+.spinner{
+  width:36px;height:36px;border:3px solid var(--border-2);border-top-color:var(--brand);
+  border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 12px;
 }
-.tooltip:hover .tooltip-text, .tooltip:focus .tooltip-text {
-  visibility: visible;
-  opacity: 1;
-  transform: translateX(-50%) translateY(-4px);
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-text{font-size:.84rem;color:var(--ink-2);font-weight:500}
+
+.toast{
+  position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;
+  padding:10px 16px;border-radius:var(--rsm);font-size:.82rem;font-weight:500;
+  z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,0.18);animation:fadeIn .18s ease;
 }
 
-/* Footer Styles */
-.app-footer {
-  text-align: center;
-  padding: 24px;
-  background: var(--s1);
-  border-top: 1px solid var(--border);
-  color: var(--text3);
-  font-size: 0.7rem;
-  line-height: 1.5;
-  margin-top: auto;
-  flex-shrink: 0;
+.app-footer{
+  padding:18px 32px;border-top:1px solid var(--border);background:var(--surface);
+  color:var(--ink-3);font-size:.74rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
 }
-.app-footer a {
-  color: var(--blue);
-  text-decoration: none;
-}
-.app-footer a:hover {
-  text-decoration: underline;
-}
+.app-footer a{color:var(--brand);text-decoration:none;font-weight:600}
+.app-footer a:hover{text-decoration:underline}
 
-@media(max-width:900px){
+@media(max-width:960px){
+  #page-landing{grid-template-columns:1fr;padding:28px 20px;gap:28px}
   .grid4{grid-template-columns:1fr 1fr}
+  .dash-charts-grid{grid-template-columns:1fr}
 }
-@media(max-width:768px){
-  .nav-toggle{display:inline-flex}
-  .topbar-nav-wrap{
-    position:fixed;top:64px;left:0;right:0;z-index:199;
-    background:rgba(8,9,15,.98);backdrop-filter:blur(16px);
-    border-bottom:1px solid var(--border);
-    box-shadow:0 12px 32px rgba(0,0,0,.5);
-    padding:16px;display:none;flex-direction:column;align-items:stretch
+@media(max-width:820px){
+  #page-app{flex-direction:column}
+  .mobile-bar{display:flex}
+  .sidebar{
+    position:fixed;left:0;top:56px;bottom:0;z-index:250;height:auto;
+    transform:translateX(-100%);transition:transform .2s ease;box-shadow:4px 0 24px rgba(0,0,0,0.1);
   }
-  .topbar-nav-wrap.mobile-open{display:flex}
-  .topbar-nav{flex-direction:column;width:100%;gap:4px}
-  .tnav{width:100%;text-align:left;padding:12px 14px}
-  .grid3{grid-template-columns:1fr 1fr}
-  .comp-table th,.comp-table td{padding:12px 14px}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .app-content{padding:20px 16px 48px}
 }
-@media(max-width:550px){
+@media(max-width:560px){
   .grid2,.grid3,.grid4{grid-template-columns:1fr}
-}
-@media(max-width:500px){
-  .land-title{font-size:2.4rem}
-  .app-content{padding:20px 16px 60px}
+  .emi-row{grid-template-columns:1fr 110px 34px}
 }
 </style>
 </head>
 <body>
 
+<!-- ── LANDING + INLINE AUTH ── -->
 <div id="page-landing">
-  <div class="land-glow lg1"></div>
-  <div class="land-glow lg2"></div>
-  <div class="land-badge" style="position:relative;z-index:1"><div class="badge-dot"></div>Free · Privacy-first · Built for India</div>
-  <h1 class="land-title" style="position:relative;z-index:1">Know your money's<br/><span class="g">future before it happens</span></h1>
-  <p class="land-sub" style="position:relative;z-index:1">See your future money mirror. Plan goals, test salary cuts, new EMIs, rent hikes — and verify how your choices today shape the next 5 years.</p>
-  <button class="land-cta" style="position:relative;z-index:1" onclick="openAuth()">Get started free →</button>
-  <div class="land-chips">
-    <div class="lchip">Financial Digital Twin</div>
-    <div class="lchip">1–5 Year Simulations</div>
-    <div class="lchip">Goals Success Probability</div>
-    <div class="lchip">Scenario Comparisons</div>
-    <div class="lchip">🇮🇳 UPI & EMI Model</div>
+  <div class="land-left">
+    <div class="land-mark"><span class="brand-box">MM</span> MoneyMirror</div>
+    <h1 class="land-title">Know how far your savings reach <em>before</em> life tests them.</h1>
+    <p class="land-sub">A deterministic cash-flow simulator for Indian salaries, EMIs, rent hikes, and milestone goals. Model worst-case shocks against your baseline in seconds.</p>
+    <ul class="land-list">
+      <li>Tracks safety runway, Debt-to-Income (DTI), and emergency buffer gaps using your exact monthly numbers.</li>
+      <li>Compares salary cuts, job loss, new EMIs, and medical bills side-by-side across 6 to 60 months.</li>
+      <li>Includes a pgvector-backed financial explainer grounded in your live simulation metrics.</li>
+    </ul>
+    <div class="ledger-preview">
+      <div class="lp-head">
+        <span>Sample Twin Ledger · 12-Month Moderate</span>
+        <span class="tag tag-green">Comfortable</span>
+      </div>
+      <div class="lp-grid">
+        <div>
+          <div class="lp-k">Monthly Surplus</div>
+          <div class="lp-v green">+₹14,200</div>
+        </div>
+        <div>
+          <div class="lp-k">Safety Runway</div>
+          <div class="lp-v">12+ mo</div>
+        </div>
+        <div>
+          <div class="lp-k">EMI Load (DTI)</div>
+          <div class="lp-v">12.1%</div>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
 
-<div class="modal-overlay hidden" id="auth-modal">
-  <div class="modal">
+  <div class="auth-panel" id="auth-modal">
+    <div class="auth-panel-title">Open your ledger</div>
+    <div class="auth-panel-sub">Private, JWT-authenticated workspace. No bank logins required.</div>
     <div class="modal-tabs">
       <div class="mtab on" id="tab-login" onclick="switchAuthTab('login')">Sign in</div>
       <div class="mtab" id="tab-register" onclick="switchAuthTab('register')">Create account</div>
@@ -411,14 +535,14 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
     <div id="auth-login-form">
       <div class="form-row">
         <label class="flabel">Email</label>
-        <input class="finput" type="email" id="login-email" placeholder="you@example.com"/>
+        <input class="finput" type="email" id="login-email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()"/>
       </div>
       <div class="form-row">
         <label class="flabel">Password</label>
-        <input class="finput" type="password" id="login-password" placeholder="Your password"/>
+        <input class="finput" type="password" id="login-password" placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"/>
       </div>
       <div class="auth-error hidden" id="login-error"></div>
-      <button class="auth-btn" onclick="doLogin()">Sign in →</button>
+      <button class="auth-btn" onclick="doLogin()">Sign in to ledger →</button>
     </div>
     <div id="auth-reg-form" class="hidden">
       <div class="form-row">
@@ -431,383 +555,435 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
       </div>
       <div class="form-row">
         <label class="flabel">Password</label>
-        <input class="finput" type="password" id="reg-password" placeholder="Min 6 characters"/>
+        <input class="finput" type="password" id="reg-password" placeholder="Min 6 chars, letter + number" onkeydown="if(event.key==='Enter')doRegister()"/>
       </div>
       <div class="auth-error hidden" id="reg-error"></div>
-      <button class="auth-btn" onclick="doRegister()">Create account →</button>
+      <button class="auth-btn" onclick="doRegister()">Create free ledger →</button>
     </div>
   </div>
 </div>
 
+<!-- ── APP WORKSPACE ── -->
 <div id="page-app" class="hidden">
-  <nav class="topbar">
-    <div class="topbar-logo" onclick="showPage('dashboard')">🪞 Money<span>Mirror</span></div>
-    <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" onclick="toggleMobileNav()">☰</button>
-    <div class="topbar-nav-wrap" id="topbar-nav-wrap">
-      <div class="topbar-nav">
-        <button class="tnav on" id="nav-dashboard" onclick="showPage('dashboard')">Dashboard</button>
-        <button class="tnav" id="nav-simulations" onclick="showPage('simulations')">Simulations</button>
-        <button class="tnav" id="nav-goals" onclick="showPage('goals')">Goals</button>
-        <button class="tnav" id="nav-insights" onclick="showPage('insights')">Insights</button>
-        <button class="tnav" id="nav-history" onclick="showPage('history')">History</button>
-        <button class="tnav" id="nav-settings" onclick="showPage('settings')">Settings</button>
-        <button class="tnav" id="nav-about" onclick="showPage('about')">About &amp; Help</button>
-      </div>
+  <header class="mobile-bar">
+    <div class="flex fac fgap8 fw700" onclick="showPage('dashboard')" style="cursor:pointer">
+      <span class="brand-box">MM</span> MoneyMirror
     </div>
-    <div class="topbar-right">
-      <div class="user-chip" onclick="toggleProfileDropdown(event)">
-        <div class="user-avatar" id="user-avatar">A</div>
-        <span id="user-name-display">User</span>
-        <span class="dropdown-icon">▼</span>
-      </div>
-      <div class="profile-dropdown hidden" id="profile-dropdown">
-        <button class="dropdown-item" onclick="showPage('settings')">Profile Settings</button>
-        <button class="dropdown-item danger" onclick="doLogout()">Sign out</button>
-      </div>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" onclick="toggleMobileNav()">☰</button>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand" onclick="showPage('dashboard')">
+      <span class="brand-box">MM</span> MoneyMirror
     </div>
-  </nav>
-
-  <div class="app-content">
-
-    <!-- ── DASHBOARD ── -->
-    <div class="page-view on" id="page-dashboard">
-      <div class="page-header">
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-sub" id="dashboard-hero-title">See your future money mirror — how your choices today shape the next 1 to 5 years.</p>
+    <nav class="side-nav">
+      <button class="tnav on" id="nav-dashboard" onclick="showPage('dashboard')">Dashboard</button>
+      <button class="tnav" id="nav-simulations" onclick="showPage('simulations')">What-If Scenarios</button>
+      <button class="tnav" id="nav-planner" onclick="showPage('planner')">Decision Planner</button>
+      <button class="tnav" id="nav-goals" onclick="showPage('goals')">Milestone Goals</button>
+      <button class="tnav" id="nav-insights" onclick="showPage('insights')">Insights &amp; Explainer</button>
+      <button class="tnav" id="nav-history" onclick="showPage('history')">Run History</button>
+      <button class="tnav" id="nav-settings" onclick="showPage('settings')">Profile &amp; EMIs</button>
+      <button class="tnav" id="nav-about" onclick="showPage('about')">Methodology</button>
+    </nav>
+    <div class="side-foot">
+      <div class="user-row">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div class="user-meta">
+          <div class="user-name" id="user-name-display">User</div>
+          <div class="user-email" id="user-email-display"></div>
+        </div>
       </div>
-      <div id="dashboard-content">
-        <!-- Dashboard Mockup state / placeholder dynamically updated in init -->
-      </div>
+      <button class="btn btn-ghost btn-sm" style="width:100%" onclick="doLogout()">Sign out</button>
     </div>
+  </aside>
 
-    <!-- ── SIMULATIONS ── -->
-    <div class="page-view" id="page-simulations">
-      <div class="page-header">
-        <h1 class="page-title">What-If Simulations</h1>
-        <p class="page-sub">Create stress scenarios (salary cut, job loss, rent hike) and compare them with your baseline plan.</p>
+  <div class="main-col">
+    <div class="app-content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="page-view on" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Cash-Flow Dashboard</h1>
+            <p class="page-sub" id="dashboard-hero-title">Baseline projection and scenario stress comparison.</p>
+          </div>
+          <div class="flex fgap8 fwrap">
+            <button class="btn btn-ghost btn-sm" onclick="showPage('settings')">Edit Profile</button>
+            <button class="btn btn-primary btn-sm" onclick="showPage('simulations')">Run What-If</button>
+          </div>
+        </div>
+        <div id="dashboard-content"></div>
       </div>
-      
-      <div class="grid2">
-        <!-- Left: Scenario Management -->
-        <div class="flex" style="flex-direction:column; gap:16px">
-          <div class="card">
-            <div class="flex fac" style="justify-content:space-between; margin-bottom:16px">
-              <span class="card-title" style="margin-bottom:0">Active Scenarios</span>
-              <button class="btn btn-primary btn-sm" onclick="openNewScenario()">+ New scenario</button>
+
+      <!-- ── SIMULATIONS ── -->
+      <div class="page-view" id="page-simulations">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">What-If Scenarios</h1>
+            <p class="page-sub">Model income shocks, new EMIs, rent hikes, and one-time medical costs against your baseline.</p>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="flex" style="flex-direction:column;gap:16px">
+            <div class="card">
+              <div class="flex fac fjb mb12">
+                <span class="card-title" style="margin-bottom:0">Saved Scenarios</span>
+                <button class="btn btn-primary btn-sm" onclick="openNewScenario()">+ New scenario</button>
+              </div>
+              <div class="card-inset mb12">
+                <div class="card-title" style="margin-bottom:6px">Describe a Scenario (AI / Natural Language)</div>
+                <div class="flex fgap8 fwrap">
+                  <input class="finput" style="flex:1;min-width:190px" type="text" id="nl-scenario-input" placeholder="e.g. ₹4,000 EMI for 12 months and ₹1,500 rent hike" onkeydown="if(event.key==='Enter')parseAndAddScenario()"/>
+                  <button type="button" class="btn btn-navy btn-sm" onclick="parseAndAddScenario()">Create</button>
+                </div>
+              </div>
+              <div class="card-inset mb16">
+                <div class="card-title" style="margin-bottom:8px">Quick Templates</div>
+                <div class="flex fgap8 fwrap">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('salary-cut')">−30% salary</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('job-loss')">3-mo job loss</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('new-emi')">New EMI</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('rent-hike')">+₹2k rent</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('relocation')">Relocation (+₹8k)</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('family-support')">Family support</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('lifestyle-up')">+15% spend</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('medical')">Medical bill</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('income-boost')">+₹5k raise</button>
+                </div>
+              </div>
+              <div id="scenarios-list-content"></div>
             </div>
-            
-            <div class="card mb12" style="background:var(--s2); border:1px dashed var(--border)">
-              <div class="card-title" style="font-size:.65rem; margin-bottom:8px">Quick Add Templates</div>
-              <div class="flex fgap8 fwrap">
-                <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('salary-cut')">−30% salary</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('job-loss')">Job loss</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('new-emi')">New EMI</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('rent-hike')">+Rent</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('lifestyle-up')">+15% Spend</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="quickAddTemplate('medical')">Medical bill</button>
+
+            <div id="scenario-editor" class="hidden card">
+              <div class="card-title" id="editor-title">New Scenario</div>
+              <div class="form-group mb12">
+                <label class="flabel">Scenario Name</label>
+                <input class="finput" type="text" id="sc-name" placeholder="e.g. 3-month job gap"/>
+              </div>
+              <div class="form-group mb12">
+                <label class="flabel">Scenario Type</label>
+                <select class="finput" id="sc-type" onchange="onScenarioTypeChange()">
+                  <option value="">Select type...</option>
+                  <option value="salary-cut">Salary Cut</option>
+                  <option value="job-loss">Job Loss</option>
+                  <option value="new-emi">New EMI</option>
+                  <option value="rent-hike">Rent Hike</option>
+                  <option value="lifestyle-up">Lifestyle Upgrade</option>
+                  <option value="medical">Medical Emergency</option>
+                  <option value="income-boost">Income Boost / Raise</option>
+                </select>
+              </div>
+              <div id="sc-params"></div>
+              <div class="flex fgap8 mt16">
+                <button class="btn btn-primary btn-sm" onclick="saveScenario()">Save scenario</button>
+                <button class="btn btn-ghost btn-sm" onclick="closeScenarioEditor()">Cancel</button>
               </div>
             </div>
-            
-            <div id="scenarios-list-content"></div>
           </div>
-          
-          <div id="scenario-editor" class="hidden card">
-            <div class="card-title" id="editor-title">New Scenario</div>
-            <div class="form-group mb12">
-              <label class="flabel">Scenario Name</label>
-              <input class="finput" type="text" id="sc-name" placeholder="e.g. Job Loss Nov"/>
+
+          <div class="card" style="align-self:flex-start">
+            <div class="card-title">Simulation Parameters</div>
+            <div class="form-group mb16">
+              <label class="flabel">Select Scenarios to Compare</label>
+              <div id="sim-scenarios-list" class="scenario-list"></div>
             </div>
-            <div class="form-group mb12">
-              <label class="flabel">Scenario Type</label>
-              <select class="finput" id="sc-type" onchange="onScenarioTypeChange()">
-                <option value="">Select type...</option>
-                <option value="salary-cut">📉 Salary Cut</option>
-                <option value="job-loss">💼 Job Loss</option>
-                <option value="new-emi">🏍️ New EMI</option>
-                <option value="rent-hike">🏠 Rent Hike</option>
-                <option value="lifestyle-up">✨ Lifestyle Upgrade</option>
-                <option value="medical">🏥 Medical Emergency</option>
+            <div class="form-group mb16">
+              <label class="flabel">Forecast Horizon</label>
+              <select class="finput" id="sim-horizon" onchange="updateProfileSettingsLocally()">
+                <option value="6">6 months</option>
+                <option value="12" selected>12 months</option>
+                <option value="18">18 months</option>
+                <option value="24">24 months</option>
+                <option value="36">3 years</option>
+                <option value="60">5 years</option>
               </select>
             </div>
-            <div id="sc-params"></div>
-            <div class="flex fgap12 mt16">
-              <button class="btn btn-primary btn-sm" onclick="saveScenario()">Save scenario</button>
-              <button class="btn btn-ghost btn-sm" onclick="closeScenarioEditor()">Cancel</button>
+            <div class="form-group mb16">
+              <label class="flabel">Growth &amp; Buffer Mode</label>
+              <select class="finput" id="sim-mode">
+                <option value="conservative">Conservative (4% return, +10% variable buffer)</option>
+                <option value="moderate" selected>Moderate (8% return, standard costs)</option>
+                <option value="aggressive">Aggressive (12% return, -5% variable costs)</option>
+              </select>
+              <span class="fhint">Controls compound return on liquid savings and discretionary buffers.</span>
             </div>
+            <label class="flex fac fgap8 fs12 c2 mb16" style="cursor:pointer">
+              <input type="checkbox" id="sim-combine" checked/>
+              <span>Also simulate all selected scenarios combined simultaneously</span>
+            </label>
+            <button class="btn btn-primary" style="width:100%" onclick="runSimulation()">Run Simulation →</button>
           </div>
-        </div>
-
-        <!-- Right: Run & Choose Options -->
-        <div class="card" style="align-self: flex-start">
-          <div class="card-title">Run Settings</div>
-          
-          <div class="form-group mb16">
-            <label class="flabel">Select Scenarios to Test & Compare</label>
-            <div id="sim-scenarios-list" class="scenario-list"></div>
-          </div>
-
-          <div class="form-group mb16">
-            <label class="flabel">Forecast Horizon</label>
-            <select class="finput" id="sim-horizon" onchange="updateProfileSettingsLocally()">
-              <option value="6">6 months</option>
-              <option value="12" selected>12 months</option>
-              <option value="18">18 months</option>
-              <option value="24">24 months</option>
-              <option value="36">3 years</option>
-              <option value="60">5 years</option>
-            </select>
-          </div>
-
-          <div class="form-group mb24">
-            <label class="flabel">Market / Growth Mode</label>
-            <select class="finput" id="sim-mode">
-              <option value="conservative">Conservative (4% Interest, +10% Variable Buffer)</option>
-              <option value="moderate" selected>Moderate (8% Interest, Standard Costs)</option>
-              <option value="aggressive">Aggressive (12% Interest, -5% Variable costs)</option>
-            </select>
-            <span class="fhint">Wealth growth rate and expense buffers modeled.</span>
-          </div>
-
-          <button class="btn btn-green" style="width:100%" onclick="runSimulation()">Run What-If Simulation</button>
         </div>
       </div>
-    </div>
 
-    <!-- ── GOALS ── -->
-    <div class="page-view" id="page-goals">
-      <div class="page-header">
-        <div class="flex fac" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <!-- ── DECISION PLANNER ── -->
+      <div class="page-view" id="page-planner">
+        <div class="page-header">
           <div>
-            <h1 class="page-title">Financial Goals</h1>
-            <p class="page-sub">Plan important milestones (Laptop in 6 months, MS in 3 years) and track if your choices support them.</p>
+            <h1 class="page-title">Decision Planner</h1>
+            <p class="page-sub">Affordability guardrails, emergency-fund timeline, reverse goal math, and relocation comparison.</p>
           </div>
-          <button class="btn btn-primary" onclick="openNewGoal()">+ Plan a goal</button>
-        </div>
-      </div>
-      
-      <div class="goals-grid" id="goals-list-content"></div>
-
-      <div id="goal-editor" class="hidden card mt24" style="max-width:500px; margin: 24px auto 0">
-        <div class="card-title" id="goal-editor-title">New Goal</div>
-        
-        <div class="form-group mb12">
-          <label class="flabel">Goal Name</label>
-          <input class="finput" type="text" id="g-name" placeholder="e.g. Master's Degree Prep"/>
-        </div>
-        
-        <div class="form-group mb12">
-          <label class="flabel">Target Amount (₹)</label>
-          <input class="finput" type="number" id="g-amount" placeholder="e.g. 150000"/>
+          <button class="btn btn-primary btn-sm" onclick="loadPlanner()">Recalculate →</button>
         </div>
 
-        <div class="form-group mb12">
-          <label class="flabel">Target Timeline (Months)</label>
-          <div class="range-group" style="margin-bottom:0">
-            <div class="rr">
-              <span class="rl">Target month</span>
-              <span class="rv" id="g-timeline-val">12 months</span>
+        <div class="card mb16">
+          <div class="card-title">Planner Inputs</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="flabel">Goal Target Amount (₹)</label>
+              <input class="finput mono" type="number" id="pl-goal-amt" value="50000" min="1000"/>
             </div>
-            <input type="range" min="1" max="60" value="12" id="g-timeline" oninput="document.getElementById('g-timeline-val').textContent = this.value + ' months'"/>
+            <div class="form-group">
+              <label class="flabel">Goal Timeline (Months)</label>
+              <input class="finput mono" type="number" id="pl-goal-mo" value="6" min="1" max="60"/>
+            </div>
+            <div class="form-group">
+              <label class="flabel">Monthly Discretionary Cut (₹)</label>
+              <input class="finput mono" type="number" id="pl-ef-cut" value="2000" min="0"/>
+            </div>
+            <div class="form-group">
+              <label class="flabel">Proposed New Rent (₹/mo)</label>
+              <input class="finput mono" type="number" id="pl-new-rent" placeholder="e.g. 20000" min="0"/>
+            </div>
           </div>
         </div>
 
-        <div class="form-group mb24">
-          <label class="flabel">Category</label>
-          <select class="finput" id="g-category">
-            <option value="education">🎓 Education</option>
-            <option value="gadgets">💻 Gadgets & Tech</option>
-            <option value="travel">✈️ Travel & Leasure</option>
-            <option value="vehicle">🏍️ Vehicle / Purchase</option>
-            <option value="savings">💰 Emergency Fund / General</option>
-          </select>
-        </div>
-
-        <div class="flex fgap12">
-          <button class="btn btn-primary btn-sm" onclick="saveGoal()">Save goal</button>
-          <button class="btn btn-ghost btn-sm" onclick="closeGoalEditor()">Cancel</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── INSIGHTS ── -->
-    <div class="page-view" id="page-insights">
-      <div class="page-header">
-        <h1 class="page-title">Personalised Insights</h1>
-        <p class="page-sub">Data-driven observations and suggestions based on your profile inputs and active scenarios.</p>
-      </div>
-      <div id="insights-content">
-        <!-- Dynamically rendered custom recommendations -->
-      </div>
-    </div>
-
-    <!-- ── HISTORY ── -->
-    <div class="page-view" id="page-history">
-      <div class="page-header">
-        <h1 class="page-title">Simulation Run History</h1>
-        <p class="page-sub">Historical records of simulated scenarios. Reload past records onto the dashboard.</p>
-      </div>
-      <div id="history-list" class="flex fgap8" style="flex-direction:column"></div>
-    </div>
-
-    <!-- ── SETTINGS (PROFILE) ── -->
-    <div class="page-view" id="page-settings">
-      <div class="page-header">
-        <h1 class="page-title">Financial Twin Settings</h1>
-        <p class="page-sub">Configure your income, fixed costs, variable costs, and active EMI terms.</p>
-      </div>
-
-      <div class="card mb16">
-        <div class="card-title">Income Profile</div>
-        <div class="form-grid">
-          <div class="form-group"><label class="flabel">Monthly Take-Home Salary</label><input class="finput" type="number" id="p-income" placeholder="e.g. 65000"/><span class="fhint">Take home salary in ₹</span></div>
-          <div class="form-group"><label class="flabel">Other Monthly Income</label><input class="finput" type="number" id="p-other-income" placeholder="e.g. 5000"/><span class="fhint">Freelance, investments, etc.</span></div>
+        <div id="planner-results" class="grid2">
+          <div class="card empty"><div class="empty-text">Click Recalculate to run affordability and trade-off checks against your saved profile.</div></div>
         </div>
       </div>
 
-      <div class="card mb16">
-        <div class="card-title">Liquid Assets & Thresholds</div>
-        <div class="form-grid">
-          <div class="form-group"><label class="flabel">Current Liquid Savings</label><input class="finput" type="number" id="p-savings" placeholder="e.g. 120000"/><span class="fhint">Ready savings to start twin</span></div>
-          <div class="form-group"><label class="flabel">Minimum Comfortable Balance</label><input class="finput" type="number" id="p-min-balance" placeholder="e.g. 10000"/><span class="fhint">Safety net floor — dipping below raises risk alerts</span></div>
-          <div class="form-group"><label class="flabel">Emergency Safety Target (Months)</label><input class="finput" type="number" id="p-safety-target" placeholder="e.g. 6" step="0.5"/><span class="fhint">Target emergency buffer of monthly costs</span></div>
-          <div class="form-group">
-            <label class="flabel">Default Simulation Horizon</label>
-            <select class="finput" id="p-horizon">
-              <option value="6">6 months</option>
-              <option value="12" selected>12 months</option>
-              <option value="18">18 months</option>
-              <option value="24">24 months</option>
-              <option value="36">3 years</option>
-              <option value="60">5 years</option>
+      <!-- ── GOALS ── -->
+      <div class="page-view" id="page-goals">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Milestone Goals</h1>
+            <p class="page-sub">Verify whether your projected surplus funds planned purchases without breaching your safety floor.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openNewGoal()">+ Plan a goal</button>
+        </div>
+
+        <div class="goals-grid" id="goals-list-content"></div>
+
+        <div id="goal-editor" class="hidden card mt24" style="max-width:480px">
+          <div class="card-title" id="goal-editor-title">New Goal</div>
+          <div class="form-group mb12">
+            <label class="flabel">Goal Name</label>
+            <input class="finput" type="text" id="g-name" placeholder="e.g. Master's Degree Prep"/>
+          </div>
+          <div class="form-group mb12">
+            <label class="flabel">Target Amount (₹)</label>
+            <input class="finput mono" type="number" id="g-amount" placeholder="150000"/>
+          </div>
+          <div class="form-group mb12">
+            <label class="flabel">Target Timeline</label>
+            <div class="range-group" style="margin-bottom:0">
+              <div class="rr">
+                <span class="rl">Maturing month</span>
+                <span class="rv" id="g-timeline-val">12 months</span>
+              </div>
+              <input type="range" min="1" max="60" value="12" id="g-timeline" oninput="document.getElementById('g-timeline-val').textContent=this.value+' months'"/>
+            </div>
+          </div>
+          <div class="form-group mb24">
+            <label class="flabel">Category</label>
+            <select class="finput" id="g-category">
+              <option value="education">Education</option>
+              <option value="gadgets">Gadgets &amp; Tech</option>
+              <option value="travel">Travel &amp; Leisure</option>
+              <option value="vehicle">Vehicle / Purchase</option>
+              <option value="savings">Emergency Reserve</option>
             </select>
           </div>
+          <div class="flex fgap8">
+            <button class="btn btn-primary btn-sm" onclick="saveGoal()">Save goal</button>
+            <button class="btn btn-ghost btn-sm" onclick="closeGoalEditor()">Cancel</button>
+          </div>
         </div>
       </div>
 
-      <div class="card mb16">
-        <div class="card-title">Monthly Fixed Commitments</div>
-        <div class="form-grid">
-          <div class="form-group"><label class="flabel">Rent / PG Accommodation</label><input class="finput" type="number" id="p-rent" placeholder="e.g. 15000"/></div>
-          <div class="form-group"><label class="flabel">Utilities (electricity, internet, SIM bills)</label><input class="finput" type="number" id="p-utilities" placeholder="e.g. 2000"/></div>
-          <div class="form-group"><label class="flabel">Insurance Premiums</label><input class="finput" type="number" id="p-insurance" placeholder="e.g. 1500"/></div>
-          <div class="form-group"><label class="flabel">Fixed Subscriptions (Netflix, gyms, etc.)</label><input class="finput" type="number" id="p-subscriptions" placeholder="e.g. 800"/></div>
-        </div>
-      </div>
-
-      <div class="card mb16">
-        <div class="card-title">Monthly Discretionary / Variable Costs</div>
-        <div class="form-grid">
-          <div class="form-group"><label class="flabel">Food & Groceries</label><input class="finput" type="number" id="p-food" placeholder="e.g. 6000"/></div>
-          <div class="form-group"><label class="flabel">Transport (commutes, cab, fuel)</label><input class="finput" type="number" id="p-transport" placeholder="e.g. 3000"/></div>
-          <div class="form-group"><label class="flabel">Dining Out & Nightlife</label><input class="finput" type="number" id="p-dining" placeholder="e.g. 4000"/></div>
-          <div class="form-group"><label class="flabel">Shopping & Self Care</label><input class="finput" type="number" id="p-shopping" placeholder="e.g. 3000"/></div>
-          <div class="form-group"><label class="flabel">Miscellaneous / Buffers</label><input class="finput" type="number" id="p-misc" placeholder="e.g. 2000"/></div>
-        </div>
-      </div>
-
-      <div class="card mb16">
-        <div class="card-title">EMIs & Loan Outstanding Liabilities</div>
-        <div id="emi-list"></div>
-        <button class="add-emi-btn" onclick="addEMIRow()">+ Add EMI / Loan</button>
-      </div>
-
-      <div class="flex fgap12">
-        <button class="btn btn-primary" onclick="saveProfile()">Save Settings</button>
-        <button class="btn btn-green" onclick="saveProfile(true)">Save &amp; Run Twin Baseline</button>
-      </div>
-    </div>
-
-    <!-- ── ABOUT & HELP ── -->
-    <div class="page-view" id="page-about">
-      <div class="page-header">
-        <h1 class="page-title">About &amp; Help Guide</h1>
-        <p class="page-sub">Understand the platform's scope, core metrics, and safety disclaimers.</p>
-      </div>
-
-      <div class="card mb16">
-        <div class="card-title">📖 How it works &amp; Core Metrics</div>
-        <p class="fs14 c2 mb16">Money Mirror utilizes a deterministic financial projection engine to simulate your cash flow over the selected horizon, accounting for interest growth, fixed costs, variable multipliers, and stress scenarios.</p>
-        
-        <div class="grid2 mb24">
-          <div class="card" style="background:var(--s2); border:1px solid var(--border)">
-            <div class="fw600 fs14 violet mb8">🛡️ Safety Runway</div>
-            <p class="fs12 c2">The number of months your savings are projected to last before falling below your specified <strong>Minimum Comfortable Balance</strong> if your income stops. Under 2 months indicates high risk, while 6+ months is highly secure.</p>
-          </div>
-          <div class="card" style="background:var(--s2); border:1px solid var(--border)">
-            <div class="fw600 fs14 green mb8">🏦 Emergency Fund Ratio</div>
-            <p class="fs12 c2">Your savings divided by your total monthly expenses. This metric models how many months of standard living cost coverage you currently hold in liquid cash. Aim for at least 3.0&times;.</p>
-          </div>
-          <div class="card" style="background:var(--s2); border:1px solid var(--border)">
-            <div class="fw600 fs14 red mb8">📊 Debt-to-Income (DTI) Ratio</div>
-            <p class="fs12 c2">The percentage of your monthly income spent on EMI liabilities. Calculated as <code>Total EMIs / Total Income</code>. Ratios exceeding 40% (Caution) or 50% (High Risk) require corrective action.</p>
-          </div>
-          <div class="card" style="background:var(--s2); border:1px solid var(--border)">
-            <div class="fw600 fs14 blue mb8">📈 Market Modes &amp; Horizons</div>
-            <p class="fs12 c2">Adjusts interest rates and variable expense margins:
-              <br/>&bull; <strong>Conservative</strong>: 4% annual interest + 10% variable buffer.
-              <br/>&bull; <strong>Moderate</strong>: 8% annual interest.
-              <br/>&bull; <strong>Aggressive</strong>: 12% annual interest - 5% variable buffer.
-            </p>
+      <!-- ── INSIGHTS & PGVECTOR EXPLAINER ── -->
+      <div class="page-view" id="page-insights">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Insights &amp; Twin Explainer</h1>
+            <p class="page-sub">Deterministic advisories paired with semantic vector search over financial guardrails.</p>
           </div>
         </div>
 
-        <div class="card" style="background:var(--s3); border:1px solid var(--border)">
-          <div class="fw600 fs14 yellow mb8">💡 A Concrete Example:</div>
-          <p class="fs13 c2" style="line-height: 1.6">
-            Suppose your profile inputs are:
-            <br/>&bull; <strong>Take-Home Salary</strong>: ₹40,000 | <strong>Savings</strong>: ₹60,000 | <strong>Minimum Comfort Balance</strong>: ₹10,000
-            <br/>&bull; <strong>Fixed Costs (Rent + Utilities)</strong>: ₹10,000
-            <br/>&bull; <strong>Discretionary / Variable Costs</strong>: ₹10,000
-            <br/>&bull; <strong>EMIs</strong>: ₹12,000 (DTI ratio: 30%)
-            <br/><strong>Results</strong>: Your total monthly expenses are ₹32,000, leaving a monthly cash surplus of ₹8,000. Your Emergency Fund Ratio is 1.88&times; (₹60,000 / ₹32,000). If your income stops, your savings will decline by ₹32,000/month; after 1 month, savings are ₹28,000, and in month 2 they dip below ₹10,000. Thus, your <strong>Safety Runway is ~1.5 months</strong>, placing you in a <strong>High Risk</strong> profile.
-          </p>
+        <div class="explainer-panel">
+          <div class="flex fac fjb fwrap fgap8 mb12">
+            <div>
+              <div class="card-title" style="margin-bottom:2px">Ask Your Financial Twin (pgvector RAG)</div>
+              <div class="fs12 c2">Retrieves relevant cash-flow rules via vector similarity and grounds answers in your saved metrics.</div>
+            </div>
+            <span class="tag tag-navy">Redis-Cached</span>
+          </div>
+          <div class="flex fgap8 fwrap mb12">
+            <input class="finput" style="flex:1;min-width:220px" type="text" id="explain-input" placeholder="e.g. Can I afford a new ₹4,000 EMI without hurting my runway?" onkeydown="if(event.key==='Enter')askExplainer()"/>
+            <button class="btn btn-navy" onclick="askExplainer()">Explain →</button>
+          </div>
+          <div class="flex fgap8 fwrap">
+            <button type="button" class="prompt-chip" onclick="askPreset('Why is my risk level at its current rating?')">Why is my risk rated this way?</button>
+            <button type="button" class="prompt-chip" onclick="askPreset('How does a 3-month job loss impact my EMI obligations?')">3-month job loss &amp; EMIs</button>
+            <button type="button" class="prompt-chip" onclick="askPreset('How can I reach my emergency safety target faster?')">Reach safety target faster</button>
+            <button type="button" class="prompt-chip" onclick="askPreset('Can I safely fund my milestone goals without breaking my floor?')">Goal funding safety</button>
+          </div>
+          <div id="explain-output"></div>
+        </div>
+
+        <div id="insights-content"></div>
+      </div>
+
+      <!-- ── HISTORY ── -->
+      <div class="page-view" id="page-history">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Simulation Run History</h1>
+            <p class="page-sub">Reload any previously executed baseline or stress-test run onto your dashboard.</p>
+          </div>
+        </div>
+        <div id="history-list" class="flex fgap8" style="flex-direction:column"></div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div class="page-view" id="page-settings">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Financial Profile &amp; EMIs</h1>
+            <p class="page-sub">Your baseline income, liquid reserves, fixed commitments, variable spending, and loan EMIs.</p>
+          </div>
+        </div>
+
+        <div class="card mb16">
+          <div class="card-title">Monthly Income</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="flabel">Monthly Take-Home Salary (₹)</label><input class="finput mono" type="number" id="p-income" placeholder="65000"/><span class="fhint">Net salary credited each month</span></div>
+            <div class="form-group"><label class="flabel">Other Monthly Income (₹)</label><input class="finput mono" type="number" id="p-other-income" placeholder="5000"/><span class="fhint">Freelance, stipends, dividends</span></div>
+          </div>
+        </div>
+
+        <div class="card mb16">
+          <div class="card-title">Liquid Reserves &amp; Guardrails</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="flabel">Current Liquid Savings (₹)</label><input class="finput mono" type="number" id="p-savings" placeholder="120000"/><span class="fhint">Cash, savings account, liquid funds</span></div>
+            <div class="form-group"><label class="flabel">Minimum Comfort Balance (₹)</label><input class="finput mono" type="number" id="p-min-balance" placeholder="10000"/><span class="fhint">Floor below which runway risk triggers</span></div>
+            <div class="form-group"><label class="flabel">Safety Target (Months)</label><input class="finput mono" type="number" id="p-safety-target" placeholder="6" step="0.5"/><span class="fhint">Target emergency fund coverage</span></div>
+            <div class="form-group">
+              <label class="flabel">Default Forecast Horizon</label>
+              <select class="finput" id="p-horizon">
+                <option value="6">6 months</option>
+                <option value="12" selected>12 months</option>
+                <option value="18">18 months</option>
+                <option value="24">24 months</option>
+                <option value="36">3 years</option>
+                <option value="60">5 years</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb16">
+          <div class="card-title">Monthly Fixed Commitments (₹)</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="flabel">Rent / PG</label><input class="finput mono" type="number" id="p-rent" placeholder="15000"/></div>
+            <div class="form-group"><label class="flabel">Utilities &amp; Bills</label><input class="finput mono" type="number" id="p-utilities" placeholder="2000"/></div>
+            <div class="form-group"><label class="flabel">Insurance Premiums</label><input class="finput mono" type="number" id="p-insurance" placeholder="1500"/></div>
+            <div class="form-group"><label class="flabel">Subscriptions</label><input class="finput mono" type="number" id="p-subscriptions" placeholder="800"/></div>
+          </div>
+        </div>
+
+        <div class="card mb16">
+          <div class="card-title">Monthly Variable Spending (₹)</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="flabel">Food &amp; Groceries</label><input class="finput mono" type="number" id="p-food" placeholder="6000"/></div>
+            <div class="form-group"><label class="flabel">Transport &amp; Fuel</label><input class="finput mono" type="number" id="p-transport" placeholder="3000"/></div>
+            <div class="form-group"><label class="flabel">Dining Out</label><input class="finput mono" type="number" id="p-dining" placeholder="4000"/></div>
+            <div class="form-group"><label class="flabel">Shopping &amp; Personal</label><input class="finput mono" type="number" id="p-shopping" placeholder="3000"/></div>
+            <div class="form-group"><label class="flabel">Miscellaneous</label><input class="finput mono" type="number" id="p-misc" placeholder="2000"/></div>
+          </div>
+        </div>
+
+        <div class="card mb16">
+          <div class="card-title">Active EMIs &amp; Loans</div>
+          <div id="emi-list"></div>
+          <button class="add-emi-btn" onclick="addEMIRow()">+ Add EMI / Loan</button>
+        </div>
+
+        <div class="flex fgap12 fwrap">
+          <button class="btn btn-ghost" onclick="saveProfile(false)">Save Settings</button>
+          <button class="btn btn-primary" onclick="saveProfile(true)">Save &amp; Run Baseline →</button>
         </div>
       </div>
 
-      <div class="card mb16">
-        <div class="card-title">🔍 Platform Scope &amp; Boundaries</div>
-        <p class="fs14 c2 mb16">Know what you can and cannot do inside the Money Mirror application.</p>
+      <!-- ── METHODOLOGY / ABOUT ── -->
+      <div class="page-view" id="page-about">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Methodology &amp; Scope</h1>
+            <p class="page-sub">How MoneyMirror computes runway, DTI, growth modes, and risk classifications.</p>
+          </div>
+        </div>
+
+        <div class="card mb16">
+          <div class="card-title">Core Formulas</div>
+          <div class="grid2 mb16">
+            <div class="card-inset">
+              <div class="fw700 fs14 mb4">Baseline Safety Runway</div>
+              <p class="fs12 c2">Consecutive months your projected balance stays at or above your Minimum Comfort Balance under the simulated plan (with income continuing).</p>
+            </div>
+            <div class="card-inset">
+              <div class="fw700 fs14 mb4">Income-Stop Runway</div>
+              <p class="fs12 c2">How many months your current liquid savings above the comfort floor would last if income drops to ₹0 (<span class="mono">(Savings − Floor) / Expenses</span>).</p>
+            </div>
+            <div class="card-inset">
+              <div class="fw700 fs14 mb4">Emergency Fund Ratio</div>
+              <p class="fs12 c2">Liquid savings divided by total monthly expenses. Under 3.0× triggers High Risk; 3.0–6.0× is Caution; 6.0×+ with healthy DTI is Comfortable.</p>
+            </div>
+            <div class="card-inset">
+              <div class="fw700 fs14 mb4">Debt-to-Income (DTI) &amp; Modes</div>
+              <p class="fs12 c2">DTI is <span class="mono">Total EMIs / Income</span> (&gt;40% Caution, &gt;50% High Risk). Modes: Conservative 4%, Moderate 8%, Aggressive 12% annual return.</p>
+            </div>
+          </div>
+        </div>
+
         <div class="grid2">
-          <div class="card" style="border-left: 4px solid var(--green)">
-            <div class="fw600 fs14 green mb12">✔️ What you CAN do:</div>
-            <ul class="fs13 c2" style="list-style-position: inside; line-height: 1.8">
-              <li>Register an account securely.</li>
-              <li>Input income, EMIs, rent, expenses, and savings.</li>
-              <li>Plan active goals with custom target dates and amounts.</li>
-              <li>Test stress models using Conservative, Moderate, or Aggressive growth settings.</li>
-              <li>Examine metrics and save results to simulation history.</li>
+          <div class="card" style="border-left:3px solid var(--green)">
+            <div class="fw700 fs14 green mb8">What MoneyMirror Does</div>
+            <ul class="fs13 c2" style="padding-left:18px;line-height:1.7">
+              <li>Deterministic monthly cash-flow modeling with compound return.</li>
+              <li>Stress testing across 6 realistic life/income shocks.</li>
+              <li>Milestone goal feasibility checks against your safety floor.</li>
+              <li>Redis-backed simulation caching &amp; pgvector RAG explanations.</li>
             </ul>
           </div>
-          <div class="card" style="border-left: 4px solid var(--red)">
-            <div class="fw600 fs14 red mb12">❌ What you CANNOT do:</div>
-            <ul class="fs13 c2" style="list-style-position: inside; line-height: 1.8">
-              <li>Sync bank statements, credit card profiles, or read SMS.</li>
-              <li>Receive automated, regulatory financial/investment advice.</li>
-              <li>Run massive multi-tenant production scaling.</li>
+          <div class="card" style="border-left:3px solid var(--red)">
+            <div class="fw700 fs14 red mb8">Boundaries &amp; Privacy</div>
+            <ul class="fs13 c2" style="padding-left:18px;line-height:1.7">
+              <li>Does not scrape bank accounts, UPI apps, or SMS messages.</li>
+              <li>Educational projection tool, not regulated investment advice.</li>
+              <li>JWT tokens can be explicitly revoked via Redis on sign-out.</li>
             </ul>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">🛡️ Disclaimers &amp; Privacy</div>
-        <p class="fs13 c2 mb12" style="line-height: 1.6"><strong>Disclaimer:</strong> Money Mirror is purely an educational planning tool. All calculations are modeled on hypothetical user inputs, predefined simulation rates, and basic arithmetic. We do not integrate with live market feeds, and nothing on this site guarantees future returns or replaces certified professional financial advice.</p>
-        <p class="fs13 c2" style="line-height: 1.6"><strong>Privacy Note:</strong> We value your privacy. Everything you enter is securely stored under your authenticated account for simulation purposes. We do not track, share, or sell your data. No automated crawlers read your details.</p>
-      </div>
     </div>
-
+    <footer class="app-footer">
+      <span>MoneyMirror · Deterministic Cash-Flow Ledger</span>
+      <span>Educational projections only · <a href="#" onclick="showPage('about');return false;">Methodology &amp; Disclaimers</a></span>
+    </footer>
   </div>
-  <footer class="app-footer">
-    <p>&copy; 2026 Money Mirror. All simulations are educational projections. We do not pull live bank data or SMS. Read our full disclaimers on the <a href="#" onclick="showPage('about'); return false;">About &amp; Help</a> page.</p>
-  </footer>
 </div>
 
 <div class="spin-overlay hidden" id="spinner">
-  <div><div class="spinner"></div><div class="spin-text" id="spin-text">Running simulation…</div></div>
+  <div style="text-align:center"><div class="spinner"></div><div class="spin-text" id="spin-text">Running simulation…</div></div>
 </div>
 
 <script>
-const API = '';
+const API = (window.MM_API_BASE || document.querySelector('meta[name="mm-api-base"]')?.content || '').replace(/\/+$/, '');
 
 let token = localStorage.getItem('mm_token') || null;
 let user  = JSON.parse(localStorage.getItem('mm_user') || 'null');
@@ -819,39 +995,30 @@ let editingGoalId = null;
 let charts = {};
 let lastResult = null;
 let apiBusy = false;
+let selectedSimScenarios = new Set();
 
-// UI Actions
-function openAuth() { show('auth-modal'); }
+function openAuth() {
+  document.getElementById('login-email')?.focus();
+}
+
 function switchAuthTab(tab) {
   toggle('auth-login-form', tab === 'login');
   toggle('auth-reg-form',   tab === 'register');
-  document.getElementById('tab-login').classList.toggle('on',    tab === 'login');
+  document.getElementById('tab-login').classList.toggle('on', tab === 'login');
   document.getElementById('tab-register').classList.toggle('on', tab === 'register');
 }
-document.getElementById('auth-modal').addEventListener('click', e => {
-  if (e.target === document.getElementById('auth-modal')) hide('auth-modal');
-});
-
-// Dropdown
-function toggleProfileDropdown(e) {
-  e.stopPropagation();
-  document.getElementById('profile-dropdown').classList.toggle('hidden');
-}
-document.addEventListener('click', () => {
-  document.getElementById('profile-dropdown')?.classList.add('hidden');
-});
 
 async function doLogin() {
   const email = val('login-email'), pw = val('login-password');
   if (!email.trim()) return showAuthError('login', 'Please enter your email address.');
   if (!pw)           return showAuthError('login', 'Please enter your password.');
-  showSpinner('Signing you in...');
+  showSpinner('Signing in…');
   try {
     const body = 'username=' + encodeURIComponent(email) + '&password=' + encodeURIComponent(pw);
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(API + '/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body
+      body
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'Login failed');
@@ -865,18 +1032,12 @@ async function doRegister() {
   if (!name.trim())  return showAuthError('reg', 'Please enter your name.');
   if (!email.trim()) return showAuthError('reg', 'Please enter your email.');
   if (!pw)           return showAuthError('reg', 'Please enter a password.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showAuthError('reg', 'Please enter a valid email address.');
+  if (pw.length < 6) return showAuthError('reg', 'Password must be at least 6 characters.');
+  if (!/[A-Za-z]/.test(pw)) return showAuthError('reg', 'Password must contain at least one letter.');
+  if (!/[0-9]/.test(pw))    return showAuthError('reg', 'Password must contain at least one number.');
 
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
-    return showAuthError('reg', 'Please enter a valid email address.');
-
-  if (pw.length < 6)
-    return showAuthError('reg', 'Password must be at least 6 characters.');
-  if (!/[A-Za-z]/.test(pw))
-    return showAuthError('reg', 'Password must contain at least one letter.');
-  if (!/[0-9]/.test(pw))
-    return showAuthError('reg', 'Password must contain at least one number.');
-
-  showSpinner('Creating account...');
+  showSpinner('Creating ledger…');
   try {
     const res = await api('POST', '/api/auth/register', { name, email, password: pw }, false);
     onAuthSuccess(res);
@@ -889,7 +1050,6 @@ function onAuthSuccess(data) {
   user  = { name: data.user_name, email: data.user_email };
   localStorage.setItem('mm_token', token);
   localStorage.setItem('mm_user', JSON.stringify(user));
-  hide('auth-modal');
   hide('page-landing');
   show('page-app');
   initApp();
@@ -901,11 +1061,19 @@ function showAuthError(form, msg) {
   setTimeout(() => el.classList.add('hidden'), 6000);
 }
 
-function doLogout() {
+async function doLogout() {
+  if (token) {
+    try {
+      await fetch(API + '/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+    } catch (e) {}
+  }
   localStorage.removeItem('mm_token'); localStorage.removeItem('mm_user');
   try { sessionStorage.removeItem('mm_last_sim'); } catch (e) {}
   token = null; user = null; lastResult = null;
-  document.getElementById('page-landing').style.display = 'flex';
+  document.getElementById('page-landing').style.display = 'grid';
   document.getElementById('page-app').classList.add('hidden');
   destroyCharts();
 }
@@ -916,7 +1084,13 @@ async function api(method, path, body = null, auth = true) {
   const opts = { method, headers };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(API + path, opts);
-  if (res.status === 401) { doLogout(); throw new Error('Session expired. Please sign in.'); }
+  if (res.status === 401) {
+    localStorage.removeItem('mm_token'); localStorage.removeItem('mm_user');
+    token = null; user = null; lastResult = null;
+    document.getElementById('page-landing').style.display = 'grid';
+    document.getElementById('page-app').classList.add('hidden');
+    throw new Error('Session expired. Please sign in.');
+  }
   const data = await res.json();
   if (!res.ok) {
     let detail = data.detail || 'API error';
@@ -930,43 +1104,40 @@ async function api(method, path, body = null, auth = true) {
 async function initApp() {
   if (user) {
     document.getElementById('user-name-display').textContent = user.name;
-    document.getElementById('user-avatar').textContent = user.name[0].toUpperCase();
+    document.getElementById('user-email-display').textContent = user.email || '';
+    document.getElementById('user-avatar').textContent = (user.name[0] || 'U').toUpperCase();
   }
-  
+
   let hasProfile = false;
   try {
     const p = await loadProfile();
     if (p && p.income > 0) hasProfile = true;
   } catch(e) {}
-  
+
   try { await loadScenarios(); } catch(e) {}
   try { await loadGoals(); } catch(e) {}
-  
+
   let runs = [];
   try {
     const data = await api('GET', '/api/simulations');
     runs = Array.isArray(data) ? data : (data.items || []);
   } catch(e) {}
 
-  // Check last sim run
   try {
     const raw = sessionStorage.getItem('mm_last_sim');
     if (raw) {
       lastResult = JSON.parse(raw);
     } else if (runs.length > 0) {
-      showSpinner('Loading latest forecast...');
+      showSpinner('Loading latest forecast…');
       const latestRun = await api('GET', `/api/simulations/${runs[0].id}`);
       lastResult = latestRun;
       sessionStorage.setItem('mm_last_sim', JSON.stringify(latestRun));
       hideSpinner();
     }
-  } catch (e) {}
+  } catch (e) { hideSpinner(); }
 
-  if (lastResult) {
-    renderDashboard(lastResult);
-  } else {
-    renderEmptyMockState(hasProfile, savedGoals.length > 0);
-  }
+  if (lastResult) renderDashboard(lastResult);
+  else renderEmptyMockState(hasProfile, savedGoals.length > 0);
 }
 
 if (token && user) {
@@ -975,7 +1146,7 @@ if (token && user) {
 }
 
 function toggleMobileNav() {
-  document.getElementById('topbar-nav-wrap')?.classList.toggle('mobile-open');
+  document.getElementById('sidebar')?.classList.toggle('mobile-open');
 }
 
 function updateProfileSettingsLocally() {
@@ -991,8 +1162,8 @@ async function showPage(name) {
   document.querySelectorAll('.tnav').forEach(n => n.classList.remove('on'));
   document.getElementById('page-' + name)?.classList.add('on');
   document.getElementById('nav-' + name)?.classList.add('on');
-  document.getElementById('topbar-nav-wrap')?.classList.remove('mobile-open');
-  
+  document.getElementById('sidebar')?.classList.remove('mobile-open');
+
   if (name === 'dashboard') {
     if (lastResult) renderDashboard(lastResult);
     else {
@@ -1001,26 +1172,16 @@ async function showPage(name) {
       renderEmptyMockState(hp, savedGoals.length > 0);
     }
   }
-  if (name === 'simulations') {
-    await loadScenarios();
-    renderSimulateScenarios();
-  }
-  if (name === 'goals') {
-    await loadGoals();
-  }
-  if (name === 'insights') {
-    renderInsights();
-  }
-  if (name === 'history') {
-    await loadHistory();
-  }
-  if (name === 'settings') {
-    await loadProfile();
-  }
+  if (name === 'simulations') { await loadScenarios(); renderSimulateScenarios(); }
+  if (name === 'planner')     { await loadPlanner(); }
+  if (name === 'goals')       { await loadGoals(); }
+  if (name === 'insights')    { renderInsights(); }
+  if (name === 'history')     { await loadHistory(); }
+  if (name === 'settings')    { await loadProfile(); }
   window.scrollTo(0, 0);
 }
 
-// PROFILE SETUP
+// ── PROFILE ──
 async function loadProfile() {
   const p = await api('GET', '/api/profile');
   setv('p-income', p.income || '');
@@ -1038,7 +1199,7 @@ async function loadProfile() {
   setv('p-shopping', p.shopping || '');
   setv('p-misc', p.misc || '');
   setv('p-horizon', p.horizon_months || 12);
-  
+
   const simH = document.getElementById('sim-horizon');
   if (simH) simH.value = p.horizon_months || 12;
 
@@ -1071,12 +1232,12 @@ function readProfile() {
 async function saveProfile(thenSimulate = false) {
   if (apiBusy) return;
   const p = readProfile();
-  if (!p.income) return toast('Please enter your income first.');
+  if (!p.income) return toast('Please enter your monthly income first.');
   apiBusy = true;
-  showSpinner(thenSimulate ? 'Saving and running twin forecast…' : 'Saving profile…');
+  showSpinner(thenSimulate ? 'Saving and simulating baseline…' : 'Saving profile…');
   try {
     await api('PUT', '/api/profile', p);
-    toast('Settings saved ✓');
+    toast('Settings saved');
     if (thenSimulate) {
       const mode = document.getElementById('sim-mode')?.value || 'moderate';
       const result = await api('POST', '/api/simulate', { scenario_ids: [], simulation_mode: mode });
@@ -1084,7 +1245,7 @@ async function saveProfile(thenSimulate = false) {
       try { sessionStorage.setItem('mm_last_sim', JSON.stringify(result)); } catch (e) {}
       renderDashboard(result);
       await showPage('dashboard');
-      toast('Baseline simulation ready ✓');
+      toast('Baseline simulation ready');
     }
   } catch (e) { toast('Error: ' + e.message); }
   finally { apiBusy = false; hideSpinner(); }
@@ -1097,37 +1258,38 @@ function addEMIRow(name = '', amount = '') {
   div.className = 'emi-row emi-row-item';
   div.id = 'emi-' + id;
   div.innerHTML = `
-    <input class="finput emi-name" type="text" placeholder="e.g. Laptop loan" value="${name}"/>
-    <input class="finput emi-amt" type="number" placeholder="₹/month" value="${amount}" min="0"/>
+    <input class="finput emi-name" type="text" placeholder="e.g. Laptop loan" value="${escapeHtml(name)}"/>
+    <input class="finput mono emi-amt" type="number" placeholder="₹/month" value="${escapeHtml(amount)}" min="0"/>
     <button class="emi-rm" onclick="document.getElementById('emi-${id}').remove()">✕</button>`;
   document.getElementById('emi-list').appendChild(div);
 }
 
-// SCENARIOS
+// ── SCENARIOS ──
 async function loadScenarios() {
   savedScenarios = await api('GET', '/api/scenarios');
   renderSavedScenarios();
   renderSimulateScenarios();
 }
 
+const ICONS = {'salary-cut':'↓','job-loss':'!','new-emi':'₹','rent-hike':'↑','lifestyle-up':'+','medical':'+','income-boost':'▲','combined':'⚡'};
+
 function renderSavedScenarios() {
   const el = document.getElementById('scenarios-list-content');
   if (!el) return;
   if (!savedScenarios.length) {
-    el.innerHTML = `<div class="empty"><div class="empty-icon">💡</div><div class="empty-text">No active scenarios.<br/>Quick-add a template or create a custom stress scenario.</div></div>`;
+    el.innerHTML = `<div class="empty"><div class="empty-text">No active scenarios yet.<br/>Use a template above or create a custom stress test.</div></div>`;
     return;
   }
-  const ICONS = {'salary-cut':'📉','job-loss':'💼','new-emi':'🏍️','rent-hike':'🏠','lifestyle-up':'✨','medical':'🏥'};
   el.innerHTML = savedScenarios.map(s => `
     <div class="saved-item mb8">
-      <div class="si-icon">${ICONS[s.scenario_type]||'📊'}</div>
-      <div style="min-width:0; flex:1">
-        <div class="si-name">${s.name}</div>
-        <div class="si-meta">${formatScenarioType(s.scenario_type)} · ${formatParams(s.scenario_type, s.params)}</div>
+      <div class="si-icon mono fw700">${ICONS[s.scenario_type]||'•'}</div>
+      <div style="min-width:0;flex:1">
+        <div class="si-name">${escapeHtml(s.name)}</div>
+        <div class="si-meta">${escapeHtml(formatScenarioType(s.scenario_type))} · ${escapeHtml(formatParams(s.scenario_type, s.params))}</div>
       </div>
       <div class="si-actions">
-        <button class="btn btn-ghost btn-sm" style="padding:5px 10px" onclick="editScenario(${s.id})">Edit</button>
-        <button class="btn btn-danger btn-sm" style="padding:5px 10px" onclick="deleteScenario(${s.id})">✕</button>
+        <button class="btn btn-ghost btn-sm" onclick="editScenario(${s.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteScenario(${s.id})">✕</button>
       </div>
     </div>`).join('');
 }
@@ -1136,22 +1298,20 @@ function renderSimulateScenarios() {
   const el = document.getElementById('sim-scenarios-list');
   if (!el) return;
   if (!savedScenarios.length) {
-    el.innerHTML = `<p class="fs12 c3">No scenarios created. Running will yield baseline only.</p>`;
+    el.innerHTML = `<p class="fs12 c3">No saved scenarios yet. Running now simulates your baseline only.</p>`;
     return;
   }
-  const ICONS = {'salary-cut':'📉','job-loss':'💼','new-emi':'🏍️','rent-hike':'🏠','lifestyle-up':'✨','medical':'🏥'};
   el.innerHTML = savedScenarios.map(s => `
     <div class="scard ${selectedSimScenarios.has(s.id)?'selected':''}" id="sim-scard-${s.id}" onclick="toggleSimScenario(${s.id})">
-      <div class="scard-icon">${ICONS[s.scenario_type]||'📊'}</div>
+      <div class="scard-icon mono fw700">${ICONS[s.scenario_type]||'•'}</div>
       <div class="scard-info">
-        <div class="scard-name">${s.name}</div>
-        <div class="scard-desc">${formatScenarioType(s.scenario_type)} · ${formatParams(s.scenario_type, s.params)}</div>
+        <div class="scard-name">${escapeHtml(s.name)}</div>
+        <div class="scard-desc">${escapeHtml(formatScenarioType(s.scenario_type))} · ${escapeHtml(formatParams(s.scenario_type, s.params))}</div>
       </div>
       <div class="scard-check" id="scard-check-${s.id}">${selectedSimScenarios.has(s.id)?'✓':''}</div>
     </div>`).join('');
 }
 
-let selectedSimScenarios = new Set();
 function toggleSimScenario(id) {
   const card = document.getElementById('sim-scard-' + id);
   const check = document.getElementById('scard-check-' + id);
@@ -1172,10 +1332,29 @@ async function quickAddTemplate(templateId) {
     const templates = await api('GET', '/api/scenarios/templates');
     const t = templates.find(x => x.id === templateId);
     if (!t) return toast('Template not found.');
-    await api('POST', '/api/scenarios', { name: t.name, scenario_type: t.id, params: t.default_params || {} });
-    toast('Scenario added ✓');
+    await api('POST', '/api/scenarios', { name: t.name, scenario_type: t.scenario_type || t.id, params: t.default_params || {} });
+    toast('Scenario added');
     await loadScenarios();
   } catch (e) { toast('Error: ' + e.message); }
+}
+
+async function parseAndAddScenario() {
+  const text = val('nl-scenario-input');
+  if (!text || text.length < 4) return toast('Describe a scenario first.');
+  showSpinner('Parsing scenario…');
+  try {
+    const parsed = await api('POST', '/api/scenarios/parse', { text });
+    const created = await api('POST', '/api/scenarios', {
+      name: parsed.name,
+      scenario_type: parsed.scenario_type,
+      params: parsed.params
+    });
+    document.getElementById('nl-scenario-input').value = '';
+    selectedSimScenarios.add(created.id);
+    await loadScenarios();
+    toast(`Added "${created.name}"`);
+  } catch (e) { toast('Could not parse: ' + e.message); }
+  finally { hideSpinner(); }
 }
 
 function openNewScenario() {
@@ -1186,6 +1365,7 @@ function openNewScenario() {
   document.getElementById('editor-title').textContent = 'New Scenario';
   show('scenario-editor');
 }
+
 function editScenario(id) {
   const s = savedScenarios.find(x => x.id === id);
   if (!s) return;
@@ -1197,10 +1377,9 @@ function editScenario(id) {
   show('scenario-editor');
   document.getElementById('scenario-editor').scrollIntoView({ behavior:'smooth' });
 }
-function closeScenarioEditor() {
-  hide('scenario-editor');
-  editingScenarioId = null;
-}
+
+function closeScenarioEditor() { hide('scenario-editor'); editingScenarioId = null; }
+
 async function deleteScenario(id) {
   if (!confirm('Delete this scenario?')) return;
   await api('DELETE', `/api/scenarios/${id}`);
@@ -1208,6 +1387,7 @@ async function deleteScenario(id) {
   selectedSimScenarios.delete(id);
   await loadScenarios();
 }
+
 async function saveScenario() {
   const name = val('sc-name'), type = val('sc-type');
   if (!name) return toast('Please enter a name.');
@@ -1216,36 +1396,36 @@ async function saveScenario() {
   try {
     if (editingScenarioId) {
       await api('PUT', `/api/scenarios/${editingScenarioId}`, { name, scenario_type: type, params });
-      toast('Scenario updated ✓');
+      toast('Scenario updated');
     } else {
       await api('POST', '/api/scenarios', { name, scenario_type: type, params });
-      toast('Scenario saved ✓');
+      toast('Scenario saved');
     }
     closeScenarioEditor();
     await loadScenarios();
   } catch(e) { toast('Error: ' + e.message); }
 }
-function onScenarioTypeChange() {
-  renderScenarioParams(val('sc-type'), {});
-}
+
+function onScenarioTypeChange() { renderScenarioParams(val('sc-type'), {}); }
+
 function renderScenarioParams(type, defaults = {}) {
   const d = defaults;
   const el = document.getElementById('sc-params');
   if (!type) { el.innerHTML = ''; return; }
   const sliders = {
     'salary-cut': [
-      { id:'cut',   label:'Salary reduction',  min:5,  max:80,   step:5,   unit:'%',    def: d.cut||20 },
-      { id:'dur',   label:'Duration',           min:1,  max:24,   step:1,   unit:' months', def: d.dur||3 },
-      { id:'start', label:'Starts from month',  min:1,  max:18,   step:1,   unit:'',    def: d.start||1 }
+      { id:'cut', label:'Salary reduction', min:5, max:80, step:5, unit:'%', def: d.cut||20 },
+      { id:'dur', label:'Duration', min:1, max:24, step:1, unit:' months', def: d.dur||3 },
+      { id:'start', label:'Starts from month', min:1, max:18, step:1, unit:'', def: d.start||1 }
     ],
     'job-loss': [
-      { id:'dur',   label:'Duration (no income)', min:1, max:12,  step:1,   unit:' months', def: d.dur||3 },
-      { id:'start', label:'Starts from month',    min:1, max:18,  step:1,   unit:'',    def: d.start||1 }
+      { id:'dur', label:'Duration (no income)', min:1, max:12, step:1, unit:' months', def: d.dur||3 },
+      { id:'start', label:'Starts from month', min:1, max:18, step:1, unit:'', def: d.start||1 }
     ],
     'new-emi': [
-      { id:'amount',label:'EMI per month',      min:500,max:50000,step:500, unit:'₹',   def: d.amount||5000, currency:true },
-      { id:'dur',   label:'EMI tenure',         min:3,  max:60,   step:3,   unit:' months', def: d.dur||12 },
-      { id:'start', label:'Starts from month',  min:1,  max:12,   step:1,   unit:'',    def: d.start||1 }
+      { id:'amount', label:'EMI per month', min:500, max:50000, step:500, unit:'₹', def: d.amount||5000, currency:true },
+      { id:'dur', label:'EMI tenure', min:3, max:60, step:3, unit:' months', def: d.dur||12 },
+      { id:'start', label:'Starts from month', min:1, max:12, step:1, unit:'', def: d.start||1 }
     ],
     'rent-hike': [
       { id:'amount', label:'Extra rent (₹/month)', min:0, max:25000, step:500, unit:'₹',
@@ -1255,12 +1435,17 @@ function renderScenarioParams(type, defaults = {}) {
       { id:'start', label:'Starts from month', min:1, max:24, step:1, unit:'', def: d.start||1 }
     ],
     'lifestyle-up': [
-      { id:'pct',   label:'Variable expense increase', min:5, max:100, step:5, unit:'%', def: d.pct||20 },
-      { id:'start', label:'Starts from month',  min:1,  max:12,   step:1,   unit:'',    def: d.start||1 }
+      { id:'pct', label:'Variable expense increase', min:5, max:100, step:5, unit:'%', def: d.pct||20 },
+      { id:'start', label:'Starts from month', min:1, max:12, step:1, unit:'', def: d.start||1 }
     ],
     'medical': [
       { id:'amount', label:'One-time expense', min:5000, max:500000, step:5000, unit:'₹', def: d.amount||50000, currency:true },
-      { id:'month',  label:'Hits in month',    min:1, max:24, step:1, unit:'', def: d.month||3 }
+      { id:'month', label:'Hits in month', min:1, max:24, step:1, unit:'', def: d.month||3 }
+    ],
+    'income-boost': [
+      { id:'amount', label:'Extra income (₹/month)', min:1000, max:100000, step:1000, unit:'₹', def: d.amount||5000, currency:true },
+      { id:'dur', label:'Duration', min:1, max:60, step:1, unit:' months', def: d.dur||12 },
+      { id:'start', label:'Starts from month', min:1, max:12, step:1, unit:'', def: d.start||1 }
     ]
   };
   const rows = sliders[type] || [];
@@ -1274,12 +1459,14 @@ function renderScenarioParams(type, defaults = {}) {
         oninput="updateRV('${r.id}','${r.unit}',${!!r.currency})"/>
     </div>`).join('');
 }
+
 function updateRV(id, unit, currency) {
   const v = document.getElementById('rs-' + id)?.value;
   const el = document.getElementById('rv-' + id);
   if (!el || !v) return;
   el.textContent = currency ? '₹' + Number(v).toLocaleString('en-IN') : v + unit;
 }
+
 function readScenarioParams(type) {
   const rv = id => { const el = document.getElementById('rs-' + id); return el ? parseFloat(el.value) : 0; };
   if (type === 'rent-hike') {
@@ -1288,32 +1475,37 @@ function readScenarioParams(type) {
     return { amount: amt, start: st };
   }
   const maps = {
-    'salary-cut':   { cut: rv('cut'),    dur: rv('dur'),   start: rv('start') },
-    'job-loss':     { dur: rv('dur'),                      start: rv('start') },
+    'salary-cut':   { cut: rv('cut'), dur: rv('dur'), start: rv('start') },
+    'job-loss':     { dur: rv('dur'), start: rv('start') },
     'new-emi':      { amount: rv('amount'), dur: rv('dur'), start: rv('start') },
-    'lifestyle-up': { pct: rv('pct'),                      start: rv('start') },
-    'medical':      { amount: rv('amount'),                month: rv('month') }
+    'lifestyle-up': { pct: rv('pct'), start: rv('start') },
+    'medical':      { amount: rv('amount'), month: rv('month') },
+    'income-boost': { amount: rv('amount'), dur: rv('dur'), start: rv('start') }
   };
   return maps[type] || {};
 }
+
 function formatScenarioType(t) {
-  return {'salary-cut':'Salary Cut','job-loss':'Job Loss','new-emi':'New EMI','rent-hike':'Rent Hike','lifestyle-up':'Lifestyle Upgrade','medical':'Medical Emergency'}[t] || t;
+  return {'salary-cut':'Salary Cut','job-loss':'Job Loss','new-emi':'New EMI','rent-hike':'Rent Hike','lifestyle-up':'Lifestyle Upgrade','medical':'Medical Emergency','income-boost':'Income Boost','combined':'Combined Shocks'}[t] || t;
 }
+
 function formatParams(type, p) {
   if (!p) return '';
-  if (type === 'salary-cut')   return `${p.cut}% cut for ${p.dur} months`;
-  if (type === 'job-loss')     return `${p.dur} months no income`;
-  if (type === 'new-emi')      return `₹${Number(p.amount).toLocaleString('en-IN')}/mo for ${p.dur} months`;
+  if (type === 'salary-cut')   return `${p.cut}% cut for ${p.dur} mo`;
+  if (type === 'job-loss')     return `${p.dur} mo no income`;
+  if (type === 'new-emi')      return `₹${Number(p.amount).toLocaleString('en-IN')}/mo for ${p.dur} mo`;
   if (type === 'rent-hike') {
-    if (p.amount != null && Number(p.amount) > 0) return `+₹${Number(p.amount).toLocaleString('en-IN')}/mo from month ${p.start}`;
-    return `+${p.pct}% rent from month ${p.start}`;
+    if (p.amount != null && Number(p.amount) > 0) return `+₹${Number(p.amount).toLocaleString('en-IN')}/mo from mo ${p.start}`;
+    return `+${p.pct}% rent from mo ${p.start}`;
   }
   if (type === 'lifestyle-up') return `+${p.pct}% variable spend`;
-  if (type === 'medical')      return `₹${Number(p.amount).toLocaleString('en-IN')} in month ${p.month}`;
+  if (type === 'medical')      return `₹${Number(p.amount).toLocaleString('en-IN')} in mo ${p.month}`;
+  if (type === 'income-boost') return `+₹${Number(p.amount||0).toLocaleString('en-IN')}/mo for ${p.dur||12} mo`;
+  if (type === 'combined')     return `${(p.shocks||[]).length} combined shocks`;
   return '';
 }
 
-// GOALS
+// ── GOALS ──
 async function loadGoals() {
   try {
     savedGoals = await api('GET', '/api/goals');
@@ -1325,28 +1517,25 @@ function renderGoals() {
   const el = document.getElementById('goals-list-content');
   if (!el) return;
   if (!savedGoals.length) {
-    el.innerHTML = `<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">You have no goals yet. Add one like 'New laptop in 6 months'.</div><button class="btn btn-primary btn-sm mt12" onclick="openNewGoal()">Plan a goal</button></div>`;
+    el.innerHTML = `<div class="card empty"><div class="empty-text">No milestone goals yet. Add a purchase or savings target to test feasibility.</div><button class="btn btn-primary btn-sm mt12" onclick="openNewGoal()">+ Plan a goal</button></div>`;
     return;
   }
-  const CATEGORIES = {education:'🎓 Education', gadgets:'💻 Tech & Gadgets', travel:'✈️ Travel', vehicle:'🏍️ Vehicle', savings:'💰 General Savings'};
-  
+  const CATEGORIES = {education:'Education', gadgets:'Gadgets & Tech', travel:'Travel', vehicle:'Vehicle', savings:'Emergency Reserve'};
   el.innerHTML = savedGoals.map(g => {
-    // Check if we have active probabilities from last simulation result
-    let statusBadge = `<span class="tag tag-blue">Pending Run</span>`;
+    let statusBadge = `<span class="tag tag-navy">Pending Run</span>`;
     let detailText = `Target: ₹${Number(g.target_amount).toLocaleString('en-IN')} in ${g.target_months} mo`;
     let progressPct = 0;
 
-    if (lastResult) {
-      // Find this goal in baseline result
+    if (lastResult && lastResult.baseline) {
       const bg = (lastResult.baseline.goals || []).find(x => x.id === g.id);
       if (bg) {
         progressPct = Math.round(bg.probability * 100);
         if (bg.status === 'achieved') {
-          statusBadge = `<span class="tag tag-green">✓ Achieved (Mo ${bg.achieved_month})</span>`;
-          detailText = `Maturing target fully funded by Month ${bg.achieved_month}`;
+          statusBadge = `<span class="tag tag-green">Achieved · Mo ${bg.achieved_month}</span>`;
+          detailText = `Fully funded in Month ${bg.achieved_month} above safety floor.`;
         } else {
-          statusBadge = `<span class="tag tag-yellow">⚠️ ${progressPct}% Likelihood</span>`;
-          detailText = `Projected balance cover short of goal by ₹${Math.round(g.target_amount * (1 - bg.probability)).toLocaleString('en-IN')}`;
+          statusBadge = `<span class="tag tag-amber">${progressPct}% Funded</span>`;
+          detailText = `Short by ₹${Math.round(g.target_amount * (1 - bg.probability)).toLocaleString('en-IN')} at month ${g.target_months}.`;
         }
       }
     }
@@ -1355,17 +1544,17 @@ function renderGoals() {
     <div class="goal-card">
       <div class="goal-header">
         <div>
-          <span class="goal-category">${CATEGORIES[g.category] || g.category}</span>
-          <div class="goal-title mt4">${g.name}</div>
+          <span class="goal-category">${escapeHtml(CATEGORIES[g.category] || g.category)}</span>
+          <div class="goal-title">${escapeHtml(g.name)}</div>
         </div>
         ${statusBadge}
       </div>
       <div class="goal-stat">₹${Number(g.target_amount).toLocaleString('en-IN')}</div>
-      <div class="goal-meta">${detailText}</div>
-      <div class="prog mt12"><div class="prog-fill ${progressPct >= 100 ? 'pf-g' : progressPct >= 50 ? 'pf-y' : 'pf-r'}" style="width:${progressPct || 5}%"></div></div>
+      <div class="goal-meta">${escapeHtml(detailText)}</div>
+      <div class="prog"><div class="prog-fill ${progressPct >= 100 ? 'pf-g' : progressPct >= 50 ? 'pf-y' : 'pf-r'}" style="width:${Math.max(4, progressPct)}%"></div></div>
       <div class="goal-actions">
-        <button class="btn btn-ghost btn-sm" style="padding:4px 8px; font-size:.65rem" onclick="editGoal(${g.id})">Edit</button>
-        <button class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:.65rem" onclick="deleteGoal(${g.id})">Delete</button>
+        <button class="btn btn-ghost btn-sm" onclick="editGoal(${g.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteGoal(${g.id})">Delete</button>
       </div>
     </div>`;
   }).join('');
@@ -1397,10 +1586,7 @@ function editGoal(id) {
   document.getElementById('goal-editor').scrollIntoView({ behavior:'smooth' });
 }
 
-function closeGoalEditor() {
-  hide('goal-editor');
-  editingGoalId = null;
-}
+function closeGoalEditor() { hide('goal-editor'); editingGoalId = null; }
 
 async function deleteGoal(id) {
   if (!confirm('Remove this financial goal?')) return;
@@ -1416,203 +1602,205 @@ async function saveGoal() {
   try {
     if (editingGoalId) {
       await api('PUT', `/api/goals/${editingGoalId}`, { name, target_amount: amount, target_months: months, category });
-      toast('Goal updated ✓');
+      toast('Goal updated');
     } else {
       await api('POST', '/api/goals', { name, target_amount: amount, target_months: months, category });
-      toast('Goal saved ✓');
+      toast('Goal saved');
     }
     closeGoalEditor();
     await loadGoals();
   } catch(e) { toast('Error: ' + e.message); }
 }
 
-// SIMULATE SUBMIT
+// ── SIMULATE ──
 async function runSimulation() {
   if (apiBusy) return;
   const scenarioIds = [...selectedSimScenarios];
   const mode = document.getElementById('sim-mode')?.value || 'moderate';
   const horizon = parseInt(document.getElementById('sim-horizon')?.value) || 12;
+  const combine = !!document.getElementById('sim-combine')?.checked;
 
-  // Optimistic local update to database profile horizon first
   try {
     const activeProfile = readProfile();
-    activeProfile.horizon_months = horizon;
-    await api('PUT', '/api/profile', activeProfile);
+    if (activeProfile.income > 0) {
+      activeProfile.horizon_months = horizon;
+      await api('PUT', '/api/profile', activeProfile);
+    }
   } catch(e) {}
 
   apiBusy = true;
-  showSpinner('Running financial twin simulation…');
+  showSpinner('Running cash-flow simulation…');
   try {
-    const result = await api('POST', '/api/simulate', { scenario_ids: scenarioIds, simulation_mode: mode });
+    const result = await api('POST', '/api/simulate', {
+      scenario_ids: scenarioIds,
+      simulation_mode: mode,
+      combine_scenarios: combine
+    });
     lastResult = result;
     try { sessionStorage.setItem('mm_last_sim', JSON.stringify(result)); } catch (e) {}
     renderDashboard(result);
     await showPage('dashboard');
-    toast('Simulation runs complete ✓');
+    toast('Simulation complete');
   } catch(e) {
     toast('Error: ' + e.message);
-    if (e.message.includes('profile')) await showPage('settings');
+    if (e.message.toLowerCase().includes('profile') || e.message.toLowerCase().includes('income')) await showPage('settings');
   } finally { apiBusy = false; hideSpinner(); }
 }
 
-// INSIGHTS VIEW
+// ── PGVECTOR EXPLAINER ──
+function askPreset(q) {
+  const input = document.getElementById('explain-input');
+  if (input) input.value = q;
+  askExplainer();
+}
+
+async function askExplainer() {
+  const question = val('explain-input');
+  if (!question || question.length < 2) return toast('Enter a question for your twin.');
+  const out = document.getElementById('explain-output');
+  out.innerHTML = `<div class="fs12 c3 mt12">Searching vector knowledge base…</div>`;
+  try {
+    const res = await api('POST', '/api/explain', { question, top_k: 3 });
+    const cacheTag = res.cached ? '<span class="tag tag-green">Redis HIT</span>' : '<span class="tag tag-neutral">Fresh Query</span>';
+    const backendTag = `<span class="tag tag-navy">${escapeHtml(res.retrieval_backend || 'cosine')}</span>`;
+    const sourcesHtml = (res.sources || []).map(s => `
+      <div class="rag-source">
+        <div class="flex fac fjb mb4">
+          <span class="fw600">${escapeHtml(s.title)}</span>
+          <span class="mono fs11 c3">match ${(Number(s.score) * 100).toFixed(0)}%</span>
+        </div>
+        <div class="c2 fs12">${escapeHtml(s.content)}</div>
+      </div>`).join('');
+
+    out.innerHTML = `
+      <div class="rag-answer">
+        <div class="flex fac fjb fwrap fgap8 mb8">
+          <span class="fw700 fs13">Twin Explanation</span>
+          <div class="flex fgap8">${backendTag}${cacheTag}</div>
+        </div>
+        <div class="fs13" style="line-height:1.65;color:var(--ink)">${escapeHtml(res.answer)}</div>
+        <div class="mt12">
+          <div class="card-title" style="margin-bottom:4px">Retrieved Knowledge Sources</div>
+          ${sourcesHtml}
+        </div>
+      </div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="auth-error">${escapeHtml(e.message)}</div>`;
+  }
+}
+
+// ── INSIGHTS ──
 function renderInsights() {
   const el = document.getElementById('insights-content');
   if (!el) return;
   if (!lastResult) {
-    el.innerHTML = `<div class="empty"><div class="empty-icon">💡</div><div class="empty-text">Run a simulation to see your personalised suggestions.</div></div>`;
+    el.innerHTML = `<div class="card empty"><div class="empty-text">Run a simulation to unlock personalized cash-flow insights.</div></div>`;
     return;
   }
-  
-  let html = `<div class="card mb16">
-    <div class="card-title">Core Observations</div>
-    <div class="insight-text">${(lastResult.insights || []).map(l => `<div>• ${l}</div>`).join('<br/>')}</div>
+
+  let html = `<div class="insight-box mb16">
+    <div class="card-title" style="margin-bottom:8px">Core Observations</div>
+    <div class="insight-text">${(lastResult.insights || []).map(l => `<div class="mb8">• ${formatExplText(l)}</div>`).join('')}</div>
   </div>`;
 
-  const b = lastResult.baseline;
-  const bm = b.metrics;
+  const bm = lastResult.baseline.metrics;
   const target = bm.safety_target || 6;
   const ef = bm.emergency_fund_ratio;
+  html += `<div class="advice-grid">`;
 
-  html += `<div class="advice-grid mt16">`;
-
-  // Rule-based warning cards
   if (bm.dti > 0.40) {
-    html += `<div class="adv bad">
-      <div class="adv-icon">🚨</div>
-      <div class="adv-title">High Debt Obligations</div>
-      <div class="adv-desc">EMIs consume ${(bm.dti * 100).toFixed(0)}% of your take-home. Avoid new subscriptions or buy-now-pay-later models. Focus on clearing the smallest EMI balance.</div>
-    </div>`;
+    html += `<div class="adv bad"><div class="adv-title">High Debt Obligations</div><div class="adv-desc">EMIs consume ${(bm.dti*100).toFixed(0)}% of take-home pay. Pause new loans and prioritize retiring the smallest EMI.</div></div>`;
   } else {
-    html += `<div class="adv good">
-      <div class="adv-icon">🛡️</div>
-      <div class="adv-title">Safe Debt Margin</div>
-      <div class="adv-desc">Your debt-to-income ratio is in a comfortable range (${(bm.dti * 100).toFixed(0)}%). You have space for flexible cash flow planning.</div>
-    </div>`;
+    html += `<div class="adv good"><div class="adv-title">Healthy Debt Margin</div><div class="adv-desc">Your DTI sits at ${(bm.dti*100).toFixed(0)}%, leaving comfortable cash-flow flexibility.</div></div>`;
   }
 
   if (ef < 3.0) {
-    html += `<div class="adv bad">
-      <div class="adv-icon">🏥</div>
-      <div class="adv-title">Low Liquidity Buffer</div>
-      <div class="adv-desc">Your emergency savings stand at ${ef.toFixed(1)} months of expenses. Aim to accumulate at least 3 months to avoid debt triggers in case of job losses or emergencies.</div>
-    </div>`;
+    html += `<div class="adv bad"><div class="adv-title">Low Liquidity Buffer</div><div class="adv-desc">Emergency savings cover ${ef.toFixed(1)} months of expenses. Build toward at least 3.0 months before adding fixed commitments.</div></div>`;
   } else if (ef < target) {
-    html += `<div class="adv warn">
-      <div class="adv-icon">⚠️</div>
-      <div class="adv-title">Approaching Safety Target</div>
-      <div class="adv-desc">Your buffer is ${ef.toFixed(1)} months. Solid progress, but you are short of your custom target of ${target} months. Keep depositing extra surplus.</div>
-    </div>`;
+    html += `<div class="adv warn"><div class="adv-title">Approaching Safety Target</div><div class="adv-desc">Your buffer stands at ${ef.toFixed(1)} months against your ${target}-month target. Keep directing surplus into liquid reserves.</div></div>`;
   } else {
-    html += `<div class="adv good">
-      <div class="adv-icon">👑</div>
-      <div class="adv-title">Excellent Savings Shield</div>
-      <div class="adv-desc">Your emergency reserves cover ${ef.toFixed(1)} months of expenses, fully meeting your safety target. Consider investing extra surplus in mutual funds or SIPs.</div>
-    </div>`;
+    html += `<div class="adv good"><div class="adv-title">Safety Target Met</div><div class="adv-desc">Liquid reserves cover ${ef.toFixed(1)} months of expenses, exceeding your ${target}-month target.</div></div>`;
   }
 
-  // Discretionary spending alert
-  const variableRatio = (lastResult.profile.variable / lastResult.profile.income);
+  const variableRatio = lastResult.profile.income > 0 ? (lastResult.profile.variable / lastResult.profile.income) : 0;
   if (variableRatio > 0.35) {
-    html += `<div class="adv warn">
-      <div class="adv-icon">🛍️</div>
-      <div class="adv-title">Discretionary Spend Leakage</div>
-      <div class="adv-desc">Lifestyle variable costs take ${(variableRatio*100).toFixed(0)}% of your monthly cash flow. Try to curb dining out and shopping to support your planned goals.</div>
-    </div>`;
+    html += `<div class="adv warn"><div class="adv-title">Discretionary Spend Leakage</div><div class="adv-desc">Variable lifestyle expenses absorb ${(variableRatio*100).toFixed(0)}% of income. A 10% cut meaningfully extends runway.</div></div>`;
   } else {
-    html += `<div class="adv good">
-      <div class="adv-icon">📊</div>
-      <div class="adv-title">Disciplined Spending</div>
-      <div class="adv-desc">Variable costs are locked under 35%. You maintain a healthy cash flow balance to grow wealth.</div>
-    </div>`;
+    html += `<div class="adv good"><div class="adv-title">Disciplined Variable Spend</div><div class="adv-desc">Discretionary spending is ${(variableRatio*100).toFixed(0)}% of income, supporting steady monthly savings.</div></div>`;
   }
 
   html += `</div>`;
   el.innerHTML = html;
 }
 
-// DASHBOARD RENDER
+// ── DASHBOARD ──
 function renderDashboard(r) {
   const el = document.getElementById('dashboard-content');
   if (!el) return;
   const b = r.baseline;
   const bm = b.metrics;
-  const fmt = n => '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+  const fmt = n => (n < 0 ? '-' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
   const pct = n => (n * 100).toFixed(1) + '%';
   const horizon = r.labels.length - 1;
   const target = bm.safety_target || 6;
 
-  const riskColors = { comfortable: 'var(--green)', caution: 'var(--yellow)', high: 'var(--red)' };
-  const riskTags   = { comfortable: 'tag-green', caution: 'tag-yellow', high: 'tag-red' };
-  const riskLabel  = { comfortable: '✅ Comfortable', caution: '⚠️ Caution', high: '🔴 High Risk' };
+  const riskColors = { comfortable: 'var(--green)', caution: 'var(--amber)', high: 'var(--red)' };
+  const riskTags   = { comfortable: 'tag-green', caution: 'tag-amber', high: 'tag-red' };
+  const riskLabel  = { comfortable: 'Comfortable', caution: 'Caution', high: 'High Risk' };
 
-  const runwayPct = Math.min(100, (bm.runway / horizon) * 100);
-  const runwayC = bm.runway >= horizon ? 'var(--green)' : bm.runway >= 4 ? 'var(--yellow)' : 'var(--red)';
+  const runwayPct = Math.min(100, (bm.runway / Math.max(1, horizon)) * 100);
+  const runwayC = bm.runway >= horizon ? 'var(--green)' : bm.runway >= 4 ? 'var(--amber)' : 'var(--red)';
   const runwayPfill = bm.runway >= 4 ? 'pf-g' : bm.runway >= 2 ? 'pf-y' : 'pf-r';
-  const dtiPfill = bm.dti > .5 ? 'pf-r' : bm.dti > .35 ? 'pf-y' : 'pf-g';
-  const efPfill = bm.emergency_fund_ratio >= 3 ? 'pf-g' : bm.emergency_fund_ratio >= 1 ? 'pf-y' : 'pf-r';
 
-  // Goals completion count
   const activeG = b.goals || [];
   const achievedCount = activeG.filter(x => x.status === 'achieved').length;
-  const goalsProgressLabel = activeG.length ? `${achievedCount} / ${activeG.length} met` : 'No goals';
+  const goalsProgressLabel = activeG.length ? `${achievedCount}/${activeG.length}` : '0/0';
   const goalsPfill = activeG.length ? (achievedCount === activeG.length ? 'pf-g' : 'pf-y') : 'pf-b';
   const goalsPct = activeG.length ? (achievedCount / activeG.length * 100) : 100;
 
-  // Savings rate
   const monthlyCashflow = bm.monthly_cashflow;
   const savingsRate = r.profile.income > 0 ? (monthlyCashflow / r.profile.income) : 0;
-  const savingsRateLabel = pct(savingsRate);
   const savingsPfill = savingsRate >= 0.20 ? 'pf-g' : savingsRate >= 0.05 ? 'pf-y' : 'pf-r';
-  const savingsPct = Math.max(0, Math.min(100, savingsRate * 200)); // scale for visibility
+  const savingsPct = Math.max(0, Math.min(100, savingsRate * 200));
 
   let html = `<div class="grid4 mb16">
     <div class="mcard" style="--mc-accent:${runwayC}">
-      <div class="flex fac mb8" style="justify-content:space-between">
-        <div class="mc-lbl" style="margin-bottom:0">Safety Runway</div>
-        <div class="tooltip" tabindex="0">
-          <span class="tooltip-icon">i</span>
-          <span class="tooltip-text">How long your savings last. High risk if under 2 months, comfortable if 6+ months.</span>
-        </div>
+      <div class="flex fac fjb">
+        <div class="mc-lbl">Baseline Safety Runway</div>
+        <div class="tooltip" tabindex="0"><span class="tooltip-icon">?</span><span class="tooltip-text">Months projected balance stays above your comfort floor under baseline income.</span></div>
       </div>
-      <div class="mc-val" style="color:${runwayC}">${bm.runway >= horizon ? horizon + '+' : bm.runway}<span style="font-size:1rem;color:var(--text2)"> mo</span></div>
-      <div class="mc-sub">How many months your savings can last if your income stops.</div>
-      <div class="prog mt8"><div class="prog-fill ${runwayPfill}" style="width:${runwayPct}%"></div></div>
+      <div class="mc-val" style="color:${runwayC}">${bm.runway >= horizon ? horizon + '+' : bm.runway}<span style="font-size:.9rem;color:var(--ink-3)"> mo</span></div>
+      <div class="mc-sub">Income continuing · ${bm.income_stop_risk_month ? `Income-stop: ~${bm.income_stop_runway} mo (Mo ${bm.income_stop_risk_month})` : `Income-stop: ${bm.income_stop_runway ?? bm.runway}+ mo`}</div>
+      <div class="prog"><div class="prog-fill ${runwayPfill}" style="width:${runwayPct}%"></div></div>
     </div>
+
     <div class="mcard" style="--mc-accent:${riskColors[bm.risk_level]}">
-      <div class="flex fac mb8" style="justify-content:space-between">
-        <div class="mc-lbl" style="margin-bottom:0">Overall Risk</div>
-        <div class="tooltip" tabindex="0">
-          <span class="tooltip-icon">i</span>
-          <span class="tooltip-text">Aggregated safety score based on debt load, runway length, and liquid reserves.</span>
-        </div>
+      <div class="flex fac fjb">
+        <div class="mc-lbl">Overall Risk</div>
+        <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:.68rem" onclick="explainRiskFromDash()">Explain →</button>
       </div>
-      <div class="mc-val" style="font-size:1.1rem;line-height:1.4;margin-top:6px"><span class="tag ${riskTags[bm.risk_level]}">${riskLabel[bm.risk_level]}</span></div>
-      <div class="mc-sub mt12">Is your current situation safe, okay, or risky?</div>
+      <div class="mc-val" style="font-size:1rem;margin:12px 0 10px"><span class="tag ${riskTags[bm.risk_level]}">${riskLabel[bm.risk_level]}</span></div>
+      <div class="mc-sub">DTI <span class="mono">${(bm.dti*100).toFixed(1)}%</span> · EF <span class="mono">${bm.emergency_fund_ratio.toFixed(1)}×</span></div>
     </div>
-    <div class="mcard" style="--mc-accent:var(--blue)">
-      <div class="flex fac mb8" style="justify-content:space-between">
-        <div class="mc-lbl" style="margin-bottom:0">Monthly Surplus Rate</div>
-        <div class="tooltip" tabindex="0">
-          <span class="tooltip-icon">i</span>
-          <span class="tooltip-text">Calculated as (Income - Expenses) / Income. Aim for &gt;20% to build wealth. Current surplus: ₹${monthlyCashflow.toLocaleString('en-IN')}/mo.</span>
-        </div>
+
+    <div class="mcard" style="--mc-accent:var(--navy)">
+      <div class="flex fac fjb">
+        <div class="mc-lbl">Monthly Surplus</div>
+        <div class="tooltip" tabindex="0"><span class="tooltip-icon">?</span><span class="tooltip-text">Net monthly cash flow: ${fmt(monthlyCashflow)}/mo.</span></div>
       </div>
-      <div class="mc-val" style="color:var(--blue)">${savingsRateLabel}</div>
-      <div class="mc-sub">How much money is left after expenses every month.</div>
-      <div class="prog mt8"><div class="prog-fill ${savingsPfill}" style="width:${savingsPct}%"></div></div>
+      <div class="mc-val" style="color:var(--navy)">${pct(savingsRate)}</div>
+      <div class="mc-sub"><span class="mono">${fmt(monthlyCashflow)}</span>/mo net cash flow</div>
+      <div class="prog"><div class="prog-fill ${savingsPfill}" style="width:${savingsPct}%"></div></div>
     </div>
-    <div class="mcard" style="--mc-accent:var(--violet)">
-      <div class="flex fac mb8" style="justify-content:space-between">
-        <div class="mc-lbl" style="margin-bottom:0">Milestone Goals</div>
-        <div class="tooltip" tabindex="0">
-          <span class="tooltip-icon">i</span>
-          <span class="tooltip-text">How many planned goals (like buying a laptop or travel) are fully funded by your projected savings.</span>
-        </div>
+
+    <div class="mcard" style="--mc-accent:var(--brand)">
+      <div class="flex fac fjb">
+        <div class="mc-lbl">Milestone Goals</div>
+        <div class="tooltip" tabindex="0"><span class="tooltip-icon">?</span><span class="tooltip-text">Goals funded on time without dipping below your safety floor.</span></div>
       </div>
-      <div class="mc-val" style="color:var(--violet)">${goalsProgressLabel}</div>
-      <div class="mc-sub">How many of your goals the simulation thinks you can afford.</div>
-      <div class="prog mt8"><div class="prog-fill ${goalsPfill}" style="width:${goalsPct}%"></div></div>
+      <div class="mc-val" style="color:var(--brand)">${goalsProgressLabel}</div>
+      <div class="mc-sub">${activeG.length ? 'Goals funded on schedule' : 'No active goals set'}</div>
+      <div class="prog"><div class="prog-fill ${goalsPfill}" style="width:${goalsPct}%"></div></div>
     </div>
   </div>`;
 
@@ -1621,85 +1809,107 @@ function renderDashboard(r) {
   (r.scenarios || []).forEach(s => { explMap[String(s.id)] = s.explanation || ''; });
   window.__mmDashExpl = explMap;
 
-  html += `<div class="insight mb16" id="dash-explanation-wrap">
-    <div class="insight-label">Simulation insights explanation</div>
-    <div class="flex fgap8 mb12" style="flex-wrap:wrap" id="dash-expl-chips">` +
-    `<button type="button" class="btn btn-sm btn-primary" data-expl="baseline" onclick="selectDashExpl('baseline')">Baseline Forecast</button>` +
-    (r.scenarios || []).map(s =>
-      `<button type="button" class="btn btn-sm btn-ghost" data-expl="${s.id}" onclick="selectDashExpl(${s.id})">${escapeHtml(s.name)}</button>`
-    ).join('') +
-    `</div>
+  html += `<div class="insight-box mb16">
+    <div class="flex fac fjb fwrap fgap8 mb12">
+      <div class="card-title" style="margin-bottom:0">Scenario Narrative</div>
+      <div class="flex fgap8 fwrap" id="dash-expl-chips">
+        <button type="button" class="btn btn-sm btn-primary" data-expl="baseline" onclick="selectDashExpl('baseline')">Baseline</button>` +
+        (r.scenarios || []).map(s => `<button type="button" class="btn btn-sm btn-ghost" data-expl="${s.id}" onclick="selectDashExpl(${s.id})">${escapeHtml(s.name)}</button>`).join('') +
+      `</div>
+    </div>
     <div class="insight-text" id="dash-expl-text">${formatExplText(baselineExpl)}</div>
   </div>`;
 
   const current = bm.emergency_fund_ratio;
   const gap = bm.safety_gap_amount;
-  const targetPct = Math.min(100, (target / Math.max(target * 1.2, current * 1.1)) * 100);
-  const currentPct = Math.min(100, (current / Math.max(target * 1.2, current * 1.1)) * 100);
-  const gapColor = gap > 0 ? 'var(--yellow)' : 'var(--green)';
+  const scaleMax = Math.max(target * 1.25, current * 1.15, 1);
+  const targetPct = Math.min(100, (target / scaleMax) * 100);
+  const currentPct = Math.min(100, (current / scaleMax) * 100);
+  const gapColor = gap > 0 ? 'var(--amber)' : 'var(--green)';
+
   html += `<div class="target-bar-wrap mb16">
     <div class="tb-row">
-      <div class="tb-title">Safety Target: ${target} months of expenses</div>
-      <div class="tb-gap" style="color:${gapColor}">${gap > 0 ? `Short by ${fmt(gap)}` : '✓ Target met!'}</div>
+      <div class="tb-title">Emergency Safety Target (${target} months of expenses)</div>
+      <div class="tb-gap" style="color:${gapColor}">${gap > 0 ? `Short by ${fmt(gap)}` : 'Target met'}</div>
     </div>
     <div class="tb-bar">
       <div class="tb-fill ${current >= target ? 'pf-g' : current >= target * .7 ? 'pf-y' : 'pf-r'}" style="width:${currentPct}%"></div>
       <div class="tb-target-line" style="left:${targetPct}%"></div>
     </div>
-    <div class="tb-labels"><span>0</span><span>Current status: ${current.toFixed(1)} months</span><span>Target: ${target} months</span></div>
+    <div class="tb-labels"><span>0 mo</span><span>Current: ${current.toFixed(1)} mo</span><span>Target: ${target} mo</span></div>
   </div>`;
 
-  const legend = `<div class="cl-item"><div class="cl-dot" style="background:${C.baseline}"></div>Baseline</div>` +
-    (r.scenarios || []).map(s => `<div class="cl-item"><div class="cl-dot" style="background:${C[s.scenario_type]||'#888'}"></div>${s.name}</div>`).join('');
+  // Expense breakdown panel using backend's r.expense_breakdown
+  const breakdownEntries = Object.entries(r.expense_breakdown || {}).filter(([,v]) => v > 0).sort((a,b) => b[1] - a[1]);
+  const totalExp = breakdownEntries.reduce((acc, [,v]) => acc + v, 0) || 1;
+  const breakdownHtml = breakdownEntries.length
+    ? breakdownEntries.map(([k, v]) => {
+        const share = Math.round((v / totalExp) * 100);
+        return `<div class="exp-row">
+          <div class="exp-meta"><span>${escapeHtml(k)}</span><span class="mono fw600">${fmt(v)} <span class="c3">(${share}%)</span></span></div>
+          <div class="exp-track"><div class="exp-bar" style="width:${share}%"></div></div>
+        </div>`;
+      }).join('')
+    : `<div class="fs12 c3">No expense breakdown recorded.</div>`;
 
-  html += `<div class="chart-card mb16">
-    <div class="chart-header"><div class="chart-title">Projected balance over time</div><div class="chart-legend">${legend}</div></div>
-    <div class="chart-wrap"><canvas id="c-balance"></canvas></div>
+  html += `<div class="dash-charts-grid mb16">
+    <div class="card">
+      <div class="flex fac fjb fwrap fgap8 mb12">
+        <div class="card-title" style="margin-bottom:0">Projected Balance Timeline</div>
+        <div class="flex fgap12 fwrap fs11 c2">
+          <span><span style="display:inline-block;width:10px;height:2px;background:${C.baseline};vertical-align:middle;margin-right:4px"></span>Baseline</span>` +
+          (r.scenarios || []).map(s => `<span><span style="display:inline-block;width:10px;height:2px;background:${C[s.scenario_type]||'#71717A'};vertical-align:middle;margin-right:4px"></span>${escapeHtml(s.name)}</span>`).join('') +
+        `</div>
+      </div>
+      <div class="chart-wrap"><canvas id="c-balance"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Monthly Expense Split</div>
+      ${breakdownHtml}
+    </div>
   </div>`;
 
   if (r.scenarios && r.scenarios.length) {
     html += `<div class="card mb16">
-      <div class="card-title">Side-by-side comparative matrix</div>
+      <div class="card-title">Comparative Stress Matrix</div>
       <div class="comp-wrap">
-      <table class="comp-table">
-        <thead><tr><th>Scenario Plan</th><th>Runway</th><th>Risk Level</th><th>Goal Achieved</th><th>Min Balance Month</th><th>Final Balance</th></tr></thead>
-        <tbody>
-          <tr style="background:var(--gd)">
-            <td class="col-name">Baseline (Current plan) <span class="best-badge">Baseline</span></td>
-            <td style="color:var(--green);font-weight:600">${bm.runway >= horizon ? horizon + '+ mo' : bm.runway + ' mo'}</td>
-            <td><span class="tag ${riskTags[bm.risk_level]}">${riskLabel[bm.risk_level]}</span></td>
-            <td>${activeG.filter(x => x.status === 'achieved').length} / ${activeG.length}</td>
-            <td>${bm.first_risk_month ? 'Month ' + bm.first_risk_month : '—'}</td>
-            <td style="color:var(--green);font-weight:600">${fmt(b.balances[b.balances.length - 1])}</td>
-          </tr>`;
+        <table class="comp-table">
+          <thead><tr><th>Plan</th><th>Runway</th><th>Delta</th><th>Risk</th><th>Goals Met</th><th>First Dip</th><th>Ending Balance</th></tr></thead>
+          <tbody>
+            <tr style="background:var(--green-bg)">
+              <td class="col-name">Baseline Plan <span class="tag tag-green">Baseline</span></td>
+              <td class="mono fw700 green">${bm.runway >= horizon ? horizon + '+ mo' : bm.runway + ' mo'}</td>
+              <td class="mono c3">—</td>
+              <td><span class="tag ${riskTags[bm.risk_level]}">${riskLabel[bm.risk_level]}</span></td>
+              <td class="mono">${achievedCount}/${activeG.length}</td>
+              <td class="mono">${bm.first_risk_month ? 'Mo ' + bm.first_risk_month : '—'}</td>
+              <td class="mono fw700 green">${fmt(b.balances[b.balances.length - 1])}</td>
+            </tr>`;
 
     (r.scenarios || []).forEach(s => {
       const sm = s.metrics;
       const isBest = s.id === r.best_scenario_id;
       const isWorst = s.id === r.worst_scenario_id && r.scenarios.length > 1;
       const finalBal = s.balances[s.balances.length - 1];
+      const delta = sm.runway - bm.runway;
+      const deltaStr = delta === 0 ? '0 mo' : (delta > 0 ? `+${delta} mo` : `${delta} mo`);
       html += `<tr>
-        <td class="col-name">${s.name}${isBest?'<span class="best-badge">SAFEST</span>':''}${isWorst?'<span class="rb-worst">RISKIEST</span>':''}</td>
-        <td style="color:${sm.runway < bm.runway ? 'var(--red)':'var(--green)'};font-weight:600">${sm.runway >= horizon ? horizon + '+ mo' : sm.runway + ' mo'}</td>
+        <td class="col-name">${escapeHtml(s.name)} ${isBest ? '<span class="tag tag-green">Safest</span>' : ''} ${isWorst ? '<span class="tag tag-red">Riskiest</span>' : ''}</td>
+        <td class="mono fw600" style="color:${sm.runway < bm.runway ? 'var(--red)' : 'var(--green)'}">${sm.runway >= horizon ? horizon + '+ mo' : sm.runway + ' mo'}</td>
+        <td class="mono" style="color:${delta < 0 ? 'var(--red)' : 'var(--ink-3)'}">${deltaStr}</td>
         <td><span class="tag ${riskTags[sm.risk_level]}">${riskLabel[sm.risk_level]}</span></td>
-        <td>${(s.goals || []).filter(x => x.status === 'achieved').length} / ${activeG.length}</td>
-        <td>${sm.first_risk_month ? '<span style="color:var(--red)">Month ' + sm.first_risk_month + '</span>' : '—'}</td>
-        <td style="color:${finalBal>=bm.min_balance?'var(--green)':'var(--red)'}">${fmt(finalBal)}</td>
+        <td class="mono">${(s.goals || []).filter(x => x.status === 'achieved').length}/${activeG.length}</td>
+        <td class="mono">${sm.first_risk_month ? '<span class="red">Mo ' + sm.first_risk_month + '</span>' : '—'}</td>
+        <td class="mono fw600" style="color:${finalBal >= (r.profile.min_balance || 0) ? 'var(--green)' : 'var(--red)'}">${fmt(finalBal)}</td>
       </tr>`;
     });
     html += `</tbody></table></div></div>`;
   }
 
-  html += `<div class="flex fgap12 mt24">
-    <button class="btn btn-primary" onclick="showPage('simulations')">Test a what-if scenario</button>
-    <button class="btn btn-ghost" onclick="showPage('settings')">Update Profile</button>
-  </div>`;
-
   el.innerHTML = html;
   requestAnimationFrame(() => drawCharts(r));
 }
 
-// DASHBOARD EXPL SWITCHER
 function selectDashExpl(key) {
   const o = window.__mmDashExpl || {};
   const text = key === 'baseline' ? o.baseline : o[String(key)];
@@ -1717,57 +1927,138 @@ function escapeHtml(s) {
   d.textContent = s == null ? '' : String(s);
   return d.innerHTML;
 }
+
 function formatExplText(t) {
   if (!t) return '';
   const esc = escapeHtml(t);
   return esc.replace(/(₹[\d,]+)/g, '<strong>$1</strong>').replace(/(\d+\+?\s*mo(?:nths?)?)/gi, '<strong>$1</strong>');
 }
 
-// CHARTS DATA
 const C = {
-  baseline: '#12e3a0', 'salary-cut': '#f3c63f', 'job-loss': '#f85e5e',
-  'new-emi': '#4fa2ff', 'rent-hike': '#f0a060', 'lifestyle-up': '#a855f7', 'medical': '#ec4899'
+  baseline: '#15803D', 'salary-cut': '#B45309', 'job-loss': '#B91C1C',
+  'new-emi': '#1E3A5F', 'rent-hike': '#C2410C', 'lifestyle-up': '#6D28D9', 'medical': '#BE185D',
+  'income-boost': '#0D9488', 'combined': '#7C3AED'
 };
+
+async function explainRiskFromDash() {
+  const risk = lastResult?.baseline?.metrics?.risk_level || 'current';
+  await showPage('insights');
+  askPreset(`Why is my risk rated ${risk} and what should I prioritize first?`);
+}
+
+async function loadPlanner() {
+  const el = document.getElementById('planner-results');
+  if (!el) return;
+  const horizon = parseInt(document.getElementById('sim-horizon')?.value || document.getElementById('p-horizon')?.value) || 12;
+  const payload = {
+    horizon_months: horizon,
+    extra_monthly_cut: parseFloat(val('pl-ef-cut')) || 2000,
+    goal_target_amount: parseFloat(val('pl-goal-amt')) || 50000,
+    goal_target_months: parseInt(val('pl-goal-mo')) || 6,
+    proposed_rent: parseFloat(val('pl-new-rent')) || 0
+  };
+  el.innerHTML = `<div class="card fs12 c3">Calculating affordability &amp; trade-offs…</div>`;
+  try {
+    const res = await api('POST', '/api/plan/analyze', payload);
+    const emi = res.emi_affordability;
+    const ef = res.emergency_fund;
+    const rg = res.reverse_goal;
+    const rel = res.relocation;
+    const fmt = n => '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-title">1. EMI Affordability Checker (${emi.horizon_months} mo)</div>
+        <div class="mc-val brand">${fmt(emi.safe_max_emi)}<span class="fs13 c3">/mo safe</span></div>
+        <p class="fs12 c2 mb12">Safe cap keeps DTI ≤ 40% and balance above your comfort floor. Caution limit (DTI ≤ 50%): <strong class="mono">${fmt(emi.caution_max_emi)}/mo</strong>.</p>
+        <div class="card-inset fs12">
+          <div class="flex fjb mb4"><span>Conservative (4%)</span><span class="mono fw600">${fmt(emi.by_mode.conservative)}/mo</span></div>
+          <div class="flex fjb mb4"><span>Moderate (8%)</span><span class="mono fw600">${fmt(emi.by_mode.moderate)}/mo</span></div>
+          <div class="flex fjb"><span>Aggressive (12%)</span><span class="mono fw600">${fmt(emi.by_mode.aggressive)}/mo</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2. Emergency Fund Builder (${ef.target_months}× Target)</div>
+        <div class="mc-val ${ef.shortfall > 0 ? 'amber' : 'green'}">${ef.shortfall > 0 ? fmt(ef.shortfall) + ' gap' : 'Target Met'}</div>
+        <p class="fs12 c2 mb12">Target: <span class="mono">${fmt(ef.target_amount)}</span> · Saved: <span class="mono">${fmt(ef.current_savings)}</span></p>
+        <div class="card-inset fs12">
+          <div class="flex fjb mb4"><span>At current surplus (${fmt(ef.current_monthly_surplus)}/mo)</span><span class="mono fw600">${ef.months_at_current_surplus == null ? 'Deficit' : ef.months_at_current_surplus + ' mo'}</span></div>
+          <div class="flex fjb"><span>With +${fmt(ef.extra_monthly_cut)}/mo trim</span><span class="mono fw600 green">${ef.months_with_cut == null ? 'Deficit' : ef.months_with_cut + ' mo'}${ef.months_saved > 0 ? ` (${ef.months_saved} mo faster)` : ''}</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">3. Reverse Goal Planner ("What Must Change?")</div>
+        <div class="mc-val ${rg.feasible ? 'green' : 'amber'}">${rg.feasible ? 'On Track' : '+' + fmt(rg.required_extra_monthly) + '/mo'}</div>
+        <p class="fs12 c2 mb12">Goal: <span class="mono">${fmt(rg.target_amount)}</span> in <span class="mono">${rg.target_months} mo</span> (needs <span class="mono">${fmt(rg.required_balance_with_floor)}</span> incl. floor).</p>
+        <div class="card-inset fs12">
+          <div class="flex fjb mb4"><span>Projected balance at month ${rg.target_months}</span><span class="mono fw600">${fmt(rg.projected_balance)}</span></div>
+          <div class="flex fjb"><span>Without cuts, feasible in</span><span class="mono fw600">${rg.feasible_month_without_cuts ? 'Month ' + rg.feasible_month_without_cuts : '> 60 months'}</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">4. Relocation / Rent Comparison</div>
+        <div class="mc-val ${rel.feasible ? 'green' : 'red'}">${rel.new_monthly_surplus >= 0 ? '+' : '-'}${fmt(rel.new_monthly_surplus)}<span class="fs13 c3">/mo</span></div>
+        <p class="fs12 c2 mb12">Comparing current rent <span class="mono">${fmt(rel.current_rent)}</span> vs proposed <span class="mono">${fmt(rel.new_rent)}</span>.</p>
+        <div class="card-inset fs12">
+          <div class="flex fjb mb4"><span>Runway at new rent</span><span class="mono fw600">${rel.new_runway_months} mo</span></div>
+          <div class="flex fjb"><span>Ending balance (${horizon} mo)</span><span class="mono fw600">${fmt(rel.ending_balance)}</span></div>
+        </div>
+      </div>`;
+  } catch (e) {
+    el.innerHTML = `<div class="card auth-error">${escapeHtml(e.message)}</div>`;
+  }
+}
 
 function drawCharts(r) {
   destroyCharts();
   const b = r.baseline;
   const bCtx = document.getElementById('c-balance');
-  if (bCtx) {
-    const datasets = [{
-      label: 'Baseline Forecast', data: b.balances,
-      borderColor: C.baseline, backgroundColor: 'rgba(18,227,160,.06)',
-      fill: true, tension: .4, borderWidth: 2.5, pointRadius: 2
-    }];
-    (r.scenarios || []).forEach(s => {
-      datasets.push({
-        label: s.name, data: s.balances,
-        borderColor: C[s.scenario_type] || '#888',
-        backgroundColor: 'transparent',
-        fill: false, tension: .4, borderWidth: 2, borderDash: [5,4], pointRadius: 1.5
-      });
+  if (!bCtx) return;
+  const datasets = [{
+    label: 'Baseline',
+    data: b.balances,
+    borderColor: C.baseline,
+    backgroundColor: 'rgba(21,128,61,0.08)',
+    fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 2
+  }];
+  (r.scenarios || []).forEach(s => {
+    datasets.push({
+      label: s.name,
+      data: s.balances,
+      borderColor: C[s.scenario_type] || '#52525B',
+      backgroundColor: 'transparent',
+      fill: false, tension: 0.3, borderWidth: 2, borderDash: [5, 4], pointRadius: 1.5
     });
-    charts.balance = new Chart(bCtx, {
-      type: 'line', data: { labels: r.labels, datasets },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { display: false },
-          tooltip: { backgroundColor: '#131624', borderColor: 'rgba(255,255,255,.08)', borderWidth: 1,
-            titleColor: '#f1f3f9', bodyColor: '#8a94b5',
-            callbacks: { label: ctx => `  ${ctx.dataset.label}: ₹${Math.round(ctx.raw).toLocaleString('en-IN')}` }
-          }
-        },
-        scales: {
-          x: { grid: { color: 'rgba(255,255,255,.02)' }, ticks: { color: '#4e5670', font: { size: 10 } } },
-          y: { grid: { color: 'rgba(255,255,255,.02)' }, ticks: { color: '#4e5670', font: { size: 10 },
+  });
+  charts.balance = new Chart(bCtx, {
+    type: 'line',
+    data: { labels: r.labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#18181B', titleColor: '#FFFFFF', bodyColor: '#E4E4E7',
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ₹${Math.round(ctx.raw).toLocaleString('en-IN')}` }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(24,24,27,0.05)' }, ticks: { color: '#71717A', font: { family: 'JetBrains Mono', size: 10 } } },
+        y: {
+          grid: { color: 'rgba(24,24,27,0.06)' },
+          ticks: {
+            color: '#71717A',
+            font: { family: 'JetBrains Mono', size: 10 },
             callback: v => '₹' + (v >= 0 ? '' : '-') + Math.abs(v / 1000).toFixed(0) + 'k'
-          }}
+          }
         }
       }
-    });
-  }
+    }
+  });
 }
 
 function destroyCharts() {
@@ -1775,83 +2066,62 @@ function destroyCharts() {
   charts = {};
 }
 
-// EMPTY MOCK STATE
 function renderEmptyMockState(hasProfile = false, hasGoals = false) {
   const el = document.getElementById('dashboard-content');
   if (!el) return;
-
-  const html = `
-  <div class="grid2 mb24" style="align-items: center">
+  el.innerHTML = `
+  <div class="grid2" style="align-items:start">
     <div class="wizard-card">
-      <div class="wiz-title">🚀 Welcome to Money Mirror!</div>
-      <p class="wiz-subtitle mb16" style="font-size: 0.8rem; color: var(--text2); line-height: 1.4;">
-        Start here &rarr; Tell us your income and expenses &rarr; Add 1&ndash;2 goals &rarr; See your future.
-      </p>
-      
+      <div class="wiz-title">Set up your financial ledger</div>
+      <p class="fs13 c2 mb24">Complete these three steps to generate your baseline runway and stress-test matrix.</p>
+
       <div class="wiz-step ${hasProfile ? 'completed' : 'active'}">
         <div class="wiz-num">${hasProfile ? '✓' : '1'}</div>
-        <div class="wiz-content">
-          <div class="wiz-heading">Set up your profile</div>
-          <div class="wiz-body">Tell us your income, savings, rent, and discretionary bills.</div>
-          <button class="btn btn-primary btn-sm mt8" onclick="showPage('settings')">${hasProfile ? 'Update settings' : 'Set up profile'}</button>
+        <div>
+          <div class="wiz-heading">Enter income, expenses &amp; EMIs</div>
+          <div class="wiz-body">Provide your monthly salary, liquid savings, rent, and active loan EMIs.</div>
+          <button class="btn btn-primary btn-sm mt8" onclick="showPage('settings')">${hasProfile ? 'Edit Profile' : 'Set Up Profile'}</button>
         </div>
       </div>
-      
+
       <div class="wiz-step ${!hasProfile ? 'disabled' : (hasGoals ? 'completed' : 'active')}">
         <div class="wiz-num">${hasGoals ? '✓' : '2'}</div>
-        <div class="wiz-content">
-          <div class="wiz-heading">Add your goals</div>
-          <div class="wiz-body">Define what you are saving for (e.g., new laptop, higher studies).</div>
-          <button class="btn btn-ghost btn-sm mt8" ${hasProfile ? '' : 'disabled'} onclick="showPage('goals')">${hasGoals ? 'Manage goals' : 'Add goals'}</button>
+        <div>
+          <div class="wiz-heading">Add milestone goals</div>
+          <div class="wiz-body">Define upcoming purchases or education targets with target dates.</div>
+          <button class="btn btn-ghost btn-sm mt8" ${hasProfile ? '' : 'disabled'} onclick="showPage('goals')">${hasGoals ? 'Manage Goals' : 'Add Goals'}</button>
         </div>
       </div>
 
       <div class="wiz-step ${!hasProfile ? 'disabled' : 'active'}">
         <div class="wiz-num">3</div>
-        <div class="wiz-content">
-          <div class="wiz-heading">Run simulation</div>
-          <div class="wiz-body">Run your financial twin baseline and stress scenarios to see projections.</div>
-          <div class="flex fgap8 mt8">
-            <button class="btn btn-green btn-sm" ${hasProfile ? '' : 'disabled'} onclick="showPage('simulations')">Run simulation</button>
-            <button class="btn btn-ghost btn-sm" onclick="runSampleSimulation()">Try sample case</button>
+        <div>
+          <div class="wiz-heading">Run baseline &amp; stress tests</div>
+          <div class="wiz-body">Simulate 6 to 60 months or populate a sample Indian salaried profile right now.</div>
+          <div class="flex fgap8 mt8 fwrap">
+            <button class="btn btn-primary btn-sm" ${hasProfile ? '' : 'disabled'} onclick="showPage('simulations')">Run Simulation</button>
+            <button class="btn btn-ghost btn-sm" onclick="runSampleSimulation()">Load Sample Case</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Live Preview Placeholder (Realistic student data mockup) -->
-    <div style="opacity: 0.4; pointer-events: none" class="flex" style="flex-direction:column; gap:16px">
-      <div class="card" style="padding: 16px">
-        <div class="mc-lbl">DEMO PREVIEW MODEL</div>
-        <div class="grid2 mt12">
-          <div class="mcard" style="--mc-accent:var(--green)">
-            <div class="mc-lbl">Runway</div>
-            <div class="mc-val" style="color:var(--green)">12<span style="font-size:.8rem;color:var(--text2)"> mo</span></div>
-          </div>
-          <div class="mcard" style="--mc-accent:var(--blue)">
-            <div class="mc-lbl">Surplus Rate</div>
-            <div class="mc-val" style="color:var(--blue)">22.0%</div>
-          </div>
-        </div>
-        <div class="chart-card mt16" style="padding:12px">
-          <div class="chart-header" style="margin-bottom:8px"><span class="fs11 fw600">Sample projected savings timeline</span></div>
-          <div style="height: 100px; background: rgba(255,255,255,0.02); border-radius: 8px; display:flex; align-items:center; justify-content:center">
-            <span class="fs11 c3">[Line chart visualization placeholder]</span>
-          </div>
-        </div>
+    <div class="card">
+      <div class="card-title">What You Will See Here</div>
+      <div class="grid2 mb16">
+        <div class="card-inset"><div class="mc-lbl">Safety Runway</div><div class="mc-val green">12+ mo</div><div class="fs11 c3">Months above comfort floor</div></div>
+        <div class="card-inset"><div class="mc-lbl">Monthly Surplus</div><div class="mc-val navy">22.0%</div><div class="fs11 c3">Post-EMI savings rate</div></div>
       </div>
+      <p class="fs13 c2" style="line-height:1.6">Once your first simulation runs, this workspace displays your balance trajectory chart, expense breakdown, comparative scenario table, and unlocks personalized pgvector explanations.</p>
     </div>
   </div>`;
-  el.innerHTML = html;
 }
 
-// SAMPLE SIMULATION GENERATOR
 async function runSampleSimulation() {
   if (apiBusy) return;
-  showSpinner('Populating student sandbox with realistic UPI data…');
+  showSpinner('Loading sample Indian salaried profile…');
   apiBusy = true;
   try {
-    // 1. Prefill Profile Fields
     const sampleProfile = {
       income: 65000, other_income: 5000, savings: 120000, min_balance: 15000, safety_target: 6.0,
       rent: 15000, utilities: 2500, insurance: 1000, subscriptions: 800,
@@ -1859,40 +2129,25 @@ async function runSampleSimulation() {
       emis: [{ name: "Bike loan", amount: 4000 }], horizon_months: 12
     };
     await api('PUT', '/api/profile', sampleProfile);
-    
-    // 2. Create Goals
     await api('POST', '/api/goals', { name: "Buy Laptop", target_amount: 45000, target_months: 6, category: "gadgets" });
     await api('POST', '/api/goals', { name: "MS Prep studies", target_amount: 80000, target_months: 12, category: "education" });
-
-    // 3. Create Scenario templates
     await api('POST', '/api/scenarios', { name: "30% Salary Cut (6 mo)", scenario_type: "salary-cut", params: { cut: 30, dur: 6, start: 2 } });
     await api('POST', '/api/scenarios', { name: "Rent Hike (+₹2,000)", scenario_type: "rent-hike", params: { amount: 2000, start: 1 } });
 
-    // 4. Trigger simulation with salary-cut selected
     await loadScenarios();
     await loadGoals();
-    
-    // Select first scenario for demo comparison
-    if (savedScenarios.length > 0) {
-      selectedSimScenarios.add(savedScenarios[0].id);
-    }
-    
+    if (savedScenarios.length > 0) selectedSimScenarios.add(savedScenarios[0].id);
+
     const result = await api('POST', '/api/simulate', { scenario_ids: [...selectedSimScenarios], simulation_mode: "moderate" });
     lastResult = result;
     try { sessionStorage.setItem('mm_last_sim', JSON.stringify(result)); } catch (e) {}
-    
     renderDashboard(result);
     await showPage('dashboard');
-    toast('Student sandbox simulated successfully! ✓');
-  } catch(e) {
-    toast('Sandbox setup failed: ' + e.message);
-  } finally {
-    apiBusy = false;
-    hideSpinner();
-  }
+    toast('Sample ledger simulated');
+  } catch(e) { toast('Sample setup failed: ' + e.message); }
+  finally { apiBusy = false; hideSpinner(); }
 }
 
-// HISTORY LOAD
 async function loadHistory() {
   try {
     const data = await api('GET', '/api/simulations');
@@ -1900,26 +2155,24 @@ async function loadHistory() {
     const el = document.getElementById('history-list');
     if (!el) return;
     if (!runs.length) {
-      el.innerHTML = `<div class="empty"><div class="empty-icon">📜</div><div class="empty-text">No simulations yet. Run your first to see history.</div></div>`;
+      el.innerHTML = `<div class="card empty"><div class="empty-text">No simulations yet. Run your first simulation to record history.</div></div>`;
       return;
     }
     const riskLabel = { comfortable: 'Comfortable', caution: 'Caution', high: 'High risk' };
     el.innerHTML = runs.map(r => {
       const names = (r.scenario_names && r.scenario_names.length) ? r.scenario_names.join(', ') : 'Baseline only';
       const br = r.baseline_risk ? (riskLabel[r.baseline_risk] || r.baseline_risk) : '—';
+      const tagCls = r.baseline_risk === 'high' ? 'tag-red' : r.baseline_risk === 'caution' ? 'tag-amber' : 'tag-green';
+      const raw = r.created_at.includes('T') ? r.created_at : r.created_at.replace(' ', 'T');
+      const dt  = new Date(raw.endsWith('Z') ? raw : raw + 'Z').toLocaleString('en-IN', {dateStyle:'medium', timeStyle:'short'});
       return `
       <div class="hist-item" onclick="loadHistoryRun(${r.id})">
-        <div style="font-size:1.2rem">📊</div>
         <div style="flex:1;min-width:0">
-          <div class="hi-date">${(() => {
-            const raw = r.created_at.includes('T') ? r.created_at : r.created_at.replace(' ', 'T');
-            const d   = new Date(raw.endsWith('Z') ? raw : raw + 'Z');
-            return d.toLocaleString('en-IN', {dateStyle:'medium', timeStyle:'short'});
-          })()}</div>
-          <div class="hi-title">${names}</div>
-          <div class="hi-badges"><span class="tag tag-${r.baseline_risk === 'high' ? 'red' : r.baseline_risk === 'caution' ? 'yellow' : 'green'}">Baseline: ${br}</span></div>
+          <div class="hi-date">${escapeHtml(dt)}</div>
+          <div class="hi-title">${escapeHtml(names)}</div>
+          <div class="hi-badges"><span class="tag ${tagCls}">Baseline: ${escapeHtml(br)}</span></div>
         </div>
-        <div style="margin-left:auto;color:var(--text3);font-size:.7rem;flex-shrink:0">View →</div>
+        <span class="fs12 fw600 brand">Open →</span>
       </div>`;
     }).join('');
   } catch(e) {}
@@ -1937,12 +2190,11 @@ async function loadHistoryRun(id) {
   finally { hideSpinner(); }
 }
 
-// HELPERS
 function show(id) {
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.remove('hidden');
-  if (id === 'page-landing') el.style.display = 'flex';
+  if (id === 'page-landing') el.style.display = 'grid';
 }
 function hide(id) {
   const el = document.getElementById(id);

@@ -26,6 +26,7 @@ A privacy-first personal financial planning tool for testing how income, expense
 
 ## What is Money Mirror?
 
+<<<<<<< HEAD
 Money Mirror is a personal financial digital twin. It creates a structured representation of a user’s monthly income, savings, EMIs, fixed costs, variable expenses, and financial goals.
 
 It helps users explore financial decisions before committing to them:
@@ -39,6 +40,14 @@ It helps users explore financial decisions before committing to them:
 The application simulates these situations month by month and presents projected balances, financial safety metrics, goal feasibility, and risk indicators.
 
 > Money Mirror is an educational planning tool. It does not connect to bank accounts, collect SMS/UPI transactions, provide investment advice, or guarantee financial outcomes.
+=======
+*   **Backend:** **FastAPI (Python)** — High-performance ASGI framework using Pydantic v2 for data validation and auto-generating OpenAPI documentation.
+*   **Frontend:** **Warm Paper Ledger SPA** — Zero-build HTML5/CSS3/JS workspace with tabular monospace metrics and Chart.js cash-flow timelines.
+*   **Database:** **SQLAlchemy (ORM) + pgvector** — Uses SQLite for local development and PostgreSQL 16 with `pgvector` in Docker Compose and AWS RDS.
+*   **Cache & Auth Security:** **Redis** — Powers simulation/explainer caching (`X-Cache` + O(1) per-user invalidation), fixed-window rate limiting, and JWT logout revocation (`/api/auth/logout`) with graceful in-memory fallback.
+*   **AI Explainer (RAG):** **pgvector Cosine Similarity** — `POST /api/explain` retrieves financial guardrails via `<=>` cosine distance (or pure-Python cosine fallback on SQLite) and grounds answers in the user's live simulation metrics (with optional OpenAI-compatible LLM synthesis via `MM_LLM_API_KEY`).
+*   **DevOps & IaC:** **Docker Compose, AWS Terraform & GitHub Actions** — Multi-service local stack (`pgvector/pgvector:pg16`, `redis:7-alpine`, FastAPI) and AWS Fargate + ALB + RDS + ElastiCache + ECR Terraform modules in [`infra/terraform/`](infra/terraform/README.md).
+>>>>>>> 15ec840 (Add AWS Terraform, Redis caching, pgvector RAG explainer, Decision Planner, and Ledger UI)
 
 ---
 
@@ -480,6 +489,7 @@ pytest -v
 
 ---
 
+<<<<<<< HEAD
 ## Local setup
 
 ### Prerequisites
@@ -694,3 +704,25 @@ Built for clearer financial decisions through privacy-aware inputs, transparent 
 **Know your money’s future before it happens.**
 
 </div>
+=======
+### 4. Run Full Production Stack Locally (Postgres pgvector + Redis)
+```bash
+docker compose up --build
+```
+
+---
+
+## 🌐 Production Deployment (AWS + Terraform)
+
+See [`infra/terraform/README.md`](infra/terraform/README.md) for provisioning:
+- **Frontend**: Amazon S3 + CloudFront (OAC)
+- **Backend**: AWS ECS Fargate + Application Load Balancer + Amazon ECR
+- **Database**: Amazon RDS PostgreSQL 16 (`pgvector`)
+- **Cache**: Amazon ElastiCache Redis 7
+- **Secrets & Monitoring**: AWS Secrets Manager, CloudWatch Logs + Container Insights, and Prometheus `/metrics`
+
+Environment variables:
+1.  Set `MM_ENV=production`.
+2.  Set `MM_SECRET_KEY` (minimum 32 characters, required for security in production).
+3.  Inject database connection URL into `MM_DATABASE_URL` and Redis URL into `MM_REDIS_URL`.
+>>>>>>> 15ec840 (Add AWS Terraform, Redis caching, pgvector RAG explainer, Decision Planner, and Ledger UI)

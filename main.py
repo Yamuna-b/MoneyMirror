@@ -13,13 +13,16 @@ except ImportError:
     pass
 
 import logging
+import threading
+import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Depends
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from cache import redis_health
 from config import get_settings
 from database import engine, init_db
 from routes import router as api_router
@@ -29,9 +32,29 @@ logger = logging.getLogger("money_mirror")
 logging.basicConfig(level=logging.INFO)
 
 
+_metrics_lock = threading.Lock()
+_http_requests_total: dict[tuple[str, str, int], int] = {}
+_http_duration_sum: float = 0.0
+_http_duration_count: int = 0
+_cache_events_total: dict[str, int] = {"HIT": 0, "MISS": 0}
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        start = time.perf_counter()
         response = await call_next(request)
+        elapsed = time.perf_counter() - start
+        path = request.url.path
+        if path != "/metrics":
+            global _http_duration_sum, _http_duration_count
+            with _metrics_lock:
+                key = (request.method, path, response.status_code)
+                _http_requests_total[key] = _http_requests_total.get(key, 0) + 1
+                _http_duration_sum += elapsed
+                _http_duration_count += 1
+                xc = response.headers.get("X-Cache")
+                if xc in _cache_events_total:
+                    _cache_events_total[xc] += 1
         response.headers["X-Content-Type-Options"] = "nosniff"
         
         # If running inside Hugging Face Spaces, allow framing from Hugging Face domains
@@ -102,14 +125,43 @@ def create_app() -> FastAPI:
         except Exception as e:
             db_status = f"error: {str(e)}"
 
+        r_health = redis_health()
+        overall_ok = "error" not in db_status and not r_health["status"].startswith("error")
         return {
-            "status": "ok" if "error" not in db_status else "degraded",
+            "status": "ok" if overall_ok else "degraded",
             "service": "Money Mirror API",
-            "version": "2.1.0",
+            "version": "2.2.0",
             "environment": cfg.environment,
             "database": db_status,
             "dialect": engine.dialect.name,
+            "redis": r_health["status"],
+            "cache_backend": r_health["backend"],
         }
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics():
+        lines = [
+            "# HELP moneymirror_http_requests_total Total HTTP requests processed",
+            "# TYPE moneymirror_http_requests_total counter",
+        ]
+        with _metrics_lock:
+            for (method, path, status), count in sorted(_http_requests_total.items()):
+                lines.append(
+                    f'moneymirror_http_requests_total{{method="{method}",path="{path}",status="{status}"}} {count}'
+                )
+            lines.extend([
+                "# HELP moneymirror_http_request_duration_seconds_sum Total HTTP request duration in seconds",
+                "# TYPE moneymirror_http_request_duration_seconds_sum counter",
+                f"moneymirror_http_request_duration_seconds_sum {_http_duration_sum:.6f}",
+                "# HELP moneymirror_http_request_duration_seconds_count Total HTTP request observations",
+                "# TYPE moneymirror_http_request_duration_seconds_count counter",
+                f"moneymirror_http_request_duration_seconds_count {_http_duration_count}",
+                "# HELP moneymirror_cache_events_total Cache hit and miss counts",
+                "# TYPE moneymirror_cache_events_total counter",
+                f'moneymirror_cache_events_total{{result="hit"}} {_cache_events_total["HIT"]}',
+                f'moneymirror_cache_events_total{{result="miss"}} {_cache_events_total["MISS"]}',
+            ])
+        return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
 
     return app
 

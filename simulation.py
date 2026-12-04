@@ -8,7 +8,7 @@ from typing import Any
 from config import get_settings
 
 SCENARIO_TYPES = frozenset(
-    {"salary-cut", "job-loss", "new-emi", "rent-hike", "lifestyle-up", "medical"}
+    {"salary-cut", "job-loss", "new-emi", "rent-hike", "lifestyle-up", "medical", "income-boost", "combined"}
 )
 
 
@@ -94,27 +94,44 @@ def simulate_timeline(
         m = t + 1
 
         if scenario:
-            st = scenario.get("scenario_type")
-            par = scenario.get("params", {})
-            s = int(par.get("start", 1))
-            dur = int(par.get("dur", 3))
+            shocks = (
+                scenario.get("params", {}).get("shocks", [])
+                if scenario.get("scenario_type") == "combined"
+                else [scenario]
+            )
+            for shock in shocks:
+                st = shock.get("scenario_type")
+                par = shock.get("params", {})
+                s = int(par.get("start", 1))
+                dur = int(par.get("dur", 3))
 
-            if st == "salary-cut" and s <= m <= s + dur - 1:
-                inc *= 1 - float(par.get("cut", 20)) / 100
-            elif st == "job-loss" and s <= m <= s + dur - 1:
-                inc = 0
-            elif st == "new-emi" and s <= m <= s + int(par.get("dur", 12)) - 1:
-                exp += float(par.get("amount", 5000))
-            elif st == "rent-hike" and m >= s:
-                amt = par.get("amount")
-                if amt is not None and float(amt) > 0:
-                    exp += float(amt)
-                else:
-                    exp += profile["rent"] * float(par.get("pct", 10)) / 100
-            elif st == "lifestyle-up" and m >= s:
-                exp += base_var_expenses * float(par.get("pct", 20)) / 100
-            elif st == "medical" and m == int(par.get("month", 1)):
-                exp += float(par.get("amount", 50000))
+                if st == "salary-cut" and s <= m <= s + dur - 1:
+                    inc *= max(0.0, 1 - float(par.get("cut", 20)) / 100)
+                elif st == "job-loss" and s <= m <= s + dur - 1:
+                    inc = 0
+                elif st == "new-emi" and s <= m <= s + int(par.get("dur", 12)) - 1:
+                    exp += float(par.get("amount", 5000))
+                elif st == "rent-hike" and m >= s:
+                    amt = par.get("amount")
+                    if amt is not None and float(amt) > 0:
+                        exp += float(amt)
+                    else:
+                        exp += profile["rent"] * float(par.get("pct", 10)) / 100
+                elif st == "lifestyle-up" and m >= s:
+                    exp += base_var_expenses * float(par.get("pct", 20)) / 100
+                elif st == "medical" and m == int(par.get("month", 1)):
+                    exp += float(par.get("amount", 50000))
+                elif st == "income-boost":
+                    one_time = float(par.get("bonus", 0) or 0)
+                    if one_time > 0 and m == int(par.get("month", s)):
+                        inc += one_time
+                    monthly_add = float(par.get("amount", 0) or 0)
+                    pct_add = float(par.get("pct", 0) or 0)
+                    if m >= s and (dur <= 0 or m <= s + dur - 1):
+                        if monthly_add > 0:
+                            inc += monthly_add
+                        elif pct_add > 0:
+                            inc += profile["income"] * pct_add / 100
 
         new_bal = prev + growth + inc - exp
 
@@ -173,12 +190,26 @@ def calc_metrics(profile: dict, balances: list[float]) -> dict:
     safety_gap_months = st - ef_ratio
     safety_gap_amount = max(0, safety_gap_months * profile["total_expenses"])
 
+    # Income-stop runway: months liquid savings above min_balance last if income drops to zero
+    headroom = max(0.0, profile["savings"] - profile["min_balance"])
+    income_stop_runway = round(headroom / profile["total_expenses"], 1) if profile["total_expenses"] > 0 else float(months)
+    income_stop_risk_month = None
+    if profile["total_expenses"] > 0:
+        zero_inc_bal = float(profile["savings"])
+        for i in range(1, months + 1):
+            zero_inc_bal -= profile["total_expenses"]
+            if zero_inc_bal < profile["min_balance"]:
+                income_stop_risk_month = i
+                break
+
     return {
         "emergency_fund_ratio": round(ef_ratio, 2),
         "dti": round(dti, 3),
         "savings_ratio": round(sav_ratio, 3),
         "runway": runway,
         "first_risk_month": first_risk,
+        "income_stop_runway": income_stop_runway,
+        "income_stop_risk_month": income_stop_risk_month,
         "risk_level": risk,
         "monthly_cashflow": round(monthly_cf),
         "safety_target": st,
@@ -254,6 +285,8 @@ def generate_insights(profile: dict, base_metrics: dict, scenario_results: list)
         "rent-hike": "A rent hike",
         "lifestyle-up": "A lifestyle upgrade",
         "medical": "A medical emergency",
+        "income-boost": "An income boost",
+        "combined": "The combined shock scenario",
     }
     base_rw = m["runway"]
     for sr in scenario_results:
@@ -274,14 +307,30 @@ def generate_baseline_explanation(profile: dict, metrics: dict) -> str:
     rent_pct = (profile["rent"] / inc * 100) if inc > 0 else 0
     emi_pct = (profile["total_emi"] / inc * 100) if inc > 0 else 0
     rw = metrics["runway"]
+    horizon = profile.get("horizon", 12)
+    floor_str = f"₹{int(profile['min_balance']):,}"
+    ef = metrics["emergency_fund_ratio"]
+    isr = metrics.get("income_stop_runway", 0)
+    is_rm = metrics.get("income_stop_risk_month")
     risk = metrics["risk_level"]
     risk_word = {"high": "High risk", "caution": "Caution", "comfortable": "Comfortable"}[risk]
-    parts = [
-        f"Your baseline plan keeps a safety runway of about {rw} month{'s' if rw != 1 else ''} "
-        "before your balance would dip below your comfort threshold.",
-        f"EMIs are roughly {emi_pct:.0f}% of income and rent about {rent_pct:.0f}%.",
-        f"Overall risk label: {risk_word}.",
-    ]
+    parts = []
+    if rw >= horizon:
+        parts.append(
+            f"Your baseline plan remains above your {floor_str} comfort threshold for the full {horizon}-month horizon."
+        )
+    else:
+        parts.append(
+            f"Your baseline plan stays above your {floor_str} comfort threshold for {rw} month{'s' if rw != 1 else ''}."
+        )
+    if is_rm is not None:
+        parts.append(
+            f"Current savings cover {ef:.1f} months of expenses; if income stops, your balance would cross the comfort threshold in month {is_rm} (income-stop runway ~{isr:.1f} months)."
+        )
+    else:
+        parts.append(f"Current savings cover {ef:.1f} months of expenses (income-stop runway {isr:.1f}+ months).")
+    parts.append(f"EMIs are roughly {emi_pct:.0f}% of income and rent about {rent_pct:.0f}%.")
+    parts.append(f"Overall risk label: {risk_word}.")
     if metrics["monthly_cashflow"] < 0:
         parts.append(
             "You are spending more than you earn each month on this profile — consider trimming variable costs or fixed commitments."
@@ -333,6 +382,16 @@ def generate_scenario_explanation(
         lines.append(
             f"A one-time medical expense of ₹{int(params.get('amount', 0)):,} in month {int(params.get('month', 1))} hits savings directly."
         )
+    elif st == "income-boost":
+        if float(params.get("amount", 0) or 0) > 0:
+            lines.append(f"An extra ₹{int(params['amount']):,}/month income boost strengthens surplus and runway.")
+        elif float(params.get("bonus", 0) or 0) > 0:
+            lines.append(f"A one-time bonus of ₹{int(params['bonus']):,} directly bolsters liquid reserves.")
+        else:
+            lines.append(f"A {params.get('pct', 0):.0f}% income increase compounds monthly savings.")
+    elif st == "combined":
+        shocks = params.get("shocks", [])
+        lines.append(f"Compounds {len(shocks)} simultaneous financial shocks over the simulation horizon.")
     risk = scen_metrics["risk_level"]
     lines.append(f"Risk vs this scenario: {'High risk' if risk == 'high' else 'Caution' if risk == 'caution' else 'Comfortable'}.")
     return " ".join(lines)

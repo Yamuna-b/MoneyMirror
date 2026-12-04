@@ -67,3 +67,21 @@ class GoalOut(BaseModel):
 class SimulateRequest(BaseModel):
     scenario_ids: List[int] = Field(default_factory=list)
     simulation_mode: str = "moderate"
+    combine_scenarios: bool = False
+
+
+class ScenarioParseRequest(BaseModel):
+    text: str = Field(min_length=4, max_length=400)
+
+
+class DecisionAnalyzeRequest(BaseModel):
+    horizon_months: int = Field(default=12, ge=1, le=60)
+    extra_monthly_cut: float = Field(default=2000, ge=0)
+    goal_target_amount: float = Field(default=50000, gt=0)
+    goal_target_months: int = Field(default=6, ge=1, le=60)
+    proposed_rent: float = Field(default=0, ge=0)
+
+
+class ExplainRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=500)
+    top_k: int = Field(default=3, ge=1, le=5)
