@@ -23,11 +23,15 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install httpx pytest
-        
-    - name: Run Pytest Suite
+        pip install httpx pytest pytest-cov ruff
+
+    - name: Lint Critical Python Errors
       run: |
-        python -m pytest -v
+        ruff check --select E9,F63,F7,F82 .
+
+    - name: Run Pytest Suite with Coverage
+      run: |
+        python -m pytest -v --cov=. --cov-report=term-missing
 
   terraform-validate:
     runs-on: ubuntu-latest

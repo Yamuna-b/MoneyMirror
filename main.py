@@ -12,9 +12,11 @@ try:
 except ImportError:
     pass
 
+import json
 import logging
 import threading
 import time
+import uuid
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Depends
 from fastapi.exceptions import RequestValidationError
@@ -41,10 +43,12 @@ _cache_events_total: dict[str, int] = {"HIT": 0, "MISS": 0}
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
         start = time.perf_counter()
         response = await call_next(request)
         elapsed = time.perf_counter() - start
         path = request.url.path
+        xc = response.headers.get("X-Cache")
         if path != "/metrics":
             global _http_duration_sum, _http_duration_count
             with _metrics_lock:
@@ -52,9 +56,22 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 _http_requests_total[key] = _http_requests_total.get(key, 0) + 1
                 _http_duration_sum += elapsed
                 _http_duration_count += 1
-                xc = response.headers.get("X-Cache")
                 if xc in _cache_events_total:
                     _cache_events_total[xc] += 1
+            logger.info(
+                json.dumps(
+                    {
+                        "event": "http_request",
+                        "request_id": req_id,
+                        "method": request.method,
+                        "path": path,
+                        "status": response.status_code,
+                        "latency_ms": round(elapsed * 1000, 2),
+                        "cache": xc,
+                    }
+                )
+            )
+        response.headers["X-Request-ID"] = req_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         
         # If running inside Hugging Face Spaces, allow framing from Hugging Face domains

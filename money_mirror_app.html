@@ -997,10 +997,6 @@ let lastResult = null;
 let apiBusy = false;
 let selectedSimScenarios = new Set();
 
-function openAuth() {
-  document.getElementById('login-email')?.focus();
-}
-
 function switchAuthTab(tab) {
   toggle('auth-login-form', tab === 'login');
   toggle('auth-reg-form',   tab === 'register');

@@ -43,10 +43,6 @@ class InMemoryBackend:
             expires_at = time.monotonic() + ttl if ttl > 0 else None
             self._data[key] = (value, expires_at)
 
-    def delete(self, key: str) -> None:
-        with self._lock:
-            self._data.pop(key, None)
-
     def incr(self, key: str) -> int:
         with self._lock:
             self._prune_if_expired(key)
@@ -134,10 +130,6 @@ def cache_set_json(key: str, value: Any, ttl: int | None = None) -> None:
         lambda c: c.setex(key, effective_ttl, payload),
         lambda f: f.setex(key, effective_ttl, payload),
     )
-
-
-def cache_delete(key: str) -> None:
-    _with_backend("delete", lambda c: c.delete(key), lambda f: f.delete(key))
 
 
 def get_user_cache_version(user_id: int) -> int:

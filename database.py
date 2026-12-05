@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 import logging
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, create_engine, text
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, String, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
@@ -92,6 +92,7 @@ class User(Base):
 
 class FinancialProfile(Base):
     __tablename__ = "financial_profiles"
+    __table_args__ = (Index("ix_profiles_user_id", "user_id"),)
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     income = Column(Float, default=0)
@@ -116,6 +117,7 @@ class FinancialProfile(Base):
 
 class Scenario(Base):
     __tablename__ = "scenarios"
+    __table_args__ = (Index("ix_scenarios_user_active", "user_id", "is_active"),)
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     name = Column(String, nullable=False)
@@ -128,6 +130,7 @@ class Scenario(Base):
 
 class Goal(Base):
     __tablename__ = "goals"
+    __table_args__ = (Index("ix_goals_user_active", "user_id", "is_active"),)
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     name = Column(String, nullable=False)
@@ -141,6 +144,7 @@ class Goal(Base):
 
 class SimulationRun(Base):
     __tablename__ = "simulation_runs"
+    __table_args__ = (Index("ix_sim_runs_user_created", "user_id", "created_at"),)
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     profile_snapshot = Column(JSON)

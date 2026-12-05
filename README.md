@@ -8,364 +8,90 @@ app_port: 7860
 pinned: false
 ---
 
-<div align="center">
+# MoneyMirror
 
-# 🪞 Money Mirror
+**Deterministic personal cash-flow simulator and financial stress-testing platform for modeling how income, expenses, EMIs, milestone goals, and unexpected shocks affect future savings.**
 
-### Know your money’s future before it happens.
+Built for salaried professionals and students who want to evaluate financial commitments (new loans, rent increases, career breaks, or major purchases) before committing, without sharing bank credentials or SMS/UPI transaction feeds.
 
-A privacy-first personal financial planning tool for testing how income, expenses, EMIs, goals, and unexpected events may affect future savings.
+[Live Demo (Hugging Face)](https://yamunabalamurugan-moneymirror.hf.space/) · [Interactive API Docs (Swagger)](https://yamunabalamurugan-moneymirror.hf.space/docs) · [Database Architecture](docs/database.md) · [REST API Reference](docs/api.md) · [System Design & Interview Guide](docs/system-design-and-interview.md)
 
-[Try Money Mirror](https://yamunabalamurugan-moneymirror.hf.space/) ·
-[API Documentation](https://yamunabalamurugan-moneymirror.hf.space/docs) ·
-[Report an Issue](https://github.com/Yamuna-b/MoneyMirror/issues)
-
-<br />
-
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.109%2B-009688?style=flat-square&logo=fastapi&logoColor=white)
-![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Testing](https://img.shields.io/badge/Testing-pytest-success?style=flat-square)
-![Deployment](https://img.shields.io/badge/Deployment-Hugging%20Face%20Spaces-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
-
-</div>
+[![CI/CD Pipeline](https://github.com/Yamuna-b/MoneyMirror/actions/workflows/deploy.yml/badge.svg)](https://github.com/Yamuna-b/MoneyMirror/actions/workflows/deploy.yml)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-336791?style=flat-square&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-Caching%20%26%20Rate%20Limit-DC382D?style=flat-square&logo=redis&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-AWS%20IaC-7B42BC?style=flat-square&logo=terraform&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-26%20passing-success?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
 ---
 
-## What is Money Mirror?
+## Core Capabilities
 
-Money Mirror is a personal financial digital twin. It creates a structured representation of a user’s monthly income, savings, EMIs, fixed costs, variable expenses, and financial goals.
-
-It helps users explore financial decisions before committing to them:
-
-- What changes if I take a new EMI?
-- Can I manage a rent increase or city relocation?
-- How does a temporary salary cut or job loss affect my savings?
-- Can I fund a goal while keeping a personal safety buffer?
-- What is the maximum EMI I can safely afford?
-
-The application simulates these situations month by month and presents projected balances, baseline vs. income-stop safety runways, goal feasibility, a Decision Planner, and a pgvector RAG explainer grounded in the user's metrics.
-
-> Money Mirror is an educational planning tool. It does not connect to bank accounts, collect SMS/UPI transactions, provide investment advice, or guarantee financial outcomes.
-
-### Stack Highlights
-
-- **Backend:** **FastAPI (Python)** — High-performance ASGI framework with Pydantic v2 validation and OpenAPI docs.
-- **Frontend:** **Warm Paper Ledger SPA** — Zero-build HTML5/CSS3/JS workspace with tabular monospace metrics and Chart.js cash-flow timelines.
-- **Database:** **SQLAlchemy (ORM) + pgvector** — SQLite for local development and PostgreSQL 16 with `pgvector` in Docker Compose and AWS RDS.
-- **Cache & Auth Security:** **Redis** — Simulation/explainer caching (`X-Cache` + O(1) per-user invalidation), fixed-window rate limiting, and JWT logout revocation (`/api/auth/logout`) with graceful in-memory fallback.
-- **AI Explainer (RAG):** **pgvector Cosine Similarity** — `POST /api/explain` retrieves financial guardrails via `<=>` cosine distance (or pure-Python cosine fallback on SQLite) and grounds answers in live metrics (with optional OpenAI-compatible LLM synthesis via `MM_LLM_API_KEY`).
-- **DevOps & IaC:** **Docker Compose, AWS Terraform & GitHub Actions** — Multi-service local stack (`pgvector/pgvector:pg16`, `redis:7-alpine`, FastAPI) and AWS S3 + CloudFront + ALB + ECS Fargate + RDS + ElastiCache + ECR modules in [`infra/terraform/`](infra/terraform/README.md).
-
----
-
-## From spending history to decision planning
-
-| Traditional expense tracker | Money Mirror |
-|---|---|
-| “You spent ₹6,000 on food last month.” | “What happens if I add a ₹4,000 EMI next month?” |
-| Categorizes previous transactions | Simulates future financial conditions |
-| Tracks how money was spent | Shows how a decision may affect future savings |
-| Focuses on monthly budgets | Supports income, expense, and goal scenarios |
-| May depend on transaction data | Uses user-entered monthly summaries |
-
-### Example
-
-A user earns ₹40,000/month, spends ₹32,000/month, and currently has ₹60,000 in savings.
-
-| Situation | Monthly surplus | Expected effect |
-|---|---:|---|
-| Current financial plan | ₹8,000 | Savings increase each month |
-| Add ₹4,000 EMI | ₹4,000 | Savings increase at a slower rate |
-| Add EMI + lose income | −₹36,000 | Savings decline quickly and may cross the safety threshold |
-
-Money Mirror makes these trade-offs visible before the user commits to a new expense or financial goal.
-
----
-
-## Features
-
-### Financial profile
-
-Create a monthly financial profile with:
-
-- Take-home income and additional income
-- Current savings
-- Minimum comfortable balance
-- Rent/PG and utilities
-- Insurance and subscriptions
-- Food, transport, dining, shopping, and miscellaneous spending
-- Multiple EMIs
-- Financial goals
-- Simulation horizon from 1 to 5 years
-
-### Scenario planner
-
-Compare the current financial plan against six scenario types:
-
-| Scenario | Effect |
-|---|---|
-| Salary cut | Reduces income by a selected percentage for a selected duration |
-| Job loss | Sets income to zero for a selected duration |
-| New EMI | Adds a recurring fixed expense for a selected term |
-| Rent hike | Increases rent by a fixed amount or percentage |
-| Lifestyle upgrade | Increases variable/discretionary spending |
-| Medical expense | Applies a one-time unexpected cost |
-
-### Financial metrics
-
-Each simulation includes:
-
-- **Projected balance** — Month-by-month balance over the selected horizon
-- **Safety runway** — Months until the active simulated balance falls below the user’s minimum comfortable balance
-- **First risk month** — First projected month where balance crosses below the safety floor
-- **Emergency-fund coverage** — Current savings relative to normal monthly expenses
-- **Debt-to-income ratio** — Total monthly EMIs relative to total monthly income
-- **Savings ratio** — Portion of monthly income remaining after expenses
-- **Risk level** — Comfortable, Caution, or High Risk
-- **Goal feasibility** — Whether a goal can be funded while preserving the selected minimum balance
-- **10% spending nudge** — Potential effect of reducing variable spending by 10%
-
-### Goals and simulation history
-
-- Create goals with a target amount and target month
-- Check whether a goal is feasible without falling below the safety floor
-- Store point-in-time simulation snapshots
-- Review previous simulation runs and compare decisions over time
-
----
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Enter financial profile] --> B[Add goals and scenarios]
-    B --> C[Run simulation]
-    C --> D[Calculate monthly balances]
-    D --> E[Measure risk and goal feasibility]
-    E --> F[View charts, insights, and history]
-```
-
-### Monthly cash-flow model
-
-Money Mirror projects finances one month at a time.
-
-For each month, the simulator:
-
-1. Starts with the current balance.
-2. Adds monthly income.
-3. Subtracts recurring costs such as rent, EMIs, bills, and variable spending.
-4. Applies selected scenario changes, such as a salary cut or a medical expense.
-5. Checks whether the balance remains above the user’s selected minimum comfortable balance.
-6. Repeats this calculation for the selected simulation horizon.
-
-### In simple terms
-
-```text
-Next month's balance
-= Current balance
-+ Monthly income
-− Monthly expenses
-+ Optional savings-growth assumption
-```
-
-For example:
-
-```text
-Current savings:        ₹60,000
-Monthly income:         ₹40,000
-Monthly expenses:      −₹32,000
-Monthly surplus:         ₹8,000
-
-Projected balance after one month: ₹68,000
-```
-
-If the user adds a ₹4,000 monthly EMI:
-
-```text
-Current savings:        ₹60,000
-Monthly income:         ₹40,000
-Monthly expenses:      −₹36,000
-Monthly surplus:         ₹4,000
-
-Projected balance after one month: ₹64,000
-```
-
-The simulator repeats the calculation for every month, allowing users to compare a baseline plan against changes such as a salary cut, job loss, rent increase, lifestyle change, or medical shock.
-
-### How scenarios affect the simulation
-
-| Scenario | Change applied |
-|---|---|
-| Salary cut | Income is reduced by a selected percentage for selected months |
-| Job loss | Income becomes ₹0 for the selected duration |
-| New EMI | A recurring monthly expense is added |
-| Rent hike | Rent increases from a selected month onward |
-| Lifestyle upgrade | Variable spending increases by a selected percentage |
-| Medical expense | A one-time expense is deducted in a selected month |
-
-### Safety metrics in plain language
-
-| Metric | Meaning |
-|---|---|
-| Safety runway | Months the user remains above the selected safety threshold under the active simulation |
-| Emergency-fund coverage | Months of normal expenses covered by current savings |
-| EMI-to-income ratio | Portion of monthly income committed to EMIs |
-| Savings ratio | Portion of monthly income remaining after expenses |
-| First risk month | First month where projected balance falls below the safety threshold |
-
-<details>
-<summary><strong>Technical simulation model</strong></summary>
-
-<br />
-
-Internally, Money Mirror uses a deterministic discrete-time cash-flow model:
-
-$$
-B_{t+1} = B_t + (B_t \times r) + I_t - E_t
-$$
-
-| Term | Meaning |
-|---|---|
-| `B_t` | Balance at the start of month `t` |
-| `r` | Configured monthly growth assumption |
-| `I_t` | Monthly income |
-| `E_t` | Monthly expenses, including active scenario changes |
-
-For a 30% salary-cut scenario:
-
-$$
-I_t = I_{\text{baseline}} \times (1 - 0.30)
-$$
-
-For a new recurring EMI:
-
-$$
-E_t = E_{\text{baseline}} + \Delta E
-$$
-
-Here, `ΔE` is the additional EMI amount. For example, `ΔE = ₹4,000` per month.
-
-The application also calculates:
-
-$$
-\text{Debt-to-Income Ratio}
-=
-\frac{\text{Total Monthly EMI}}{\text{Total Monthly Income}}
-$$
-
-$$
-\text{Emergency Fund Coverage}
-=
-\frac{\text{Current Savings}}{\text{Normal Monthly Expenses}}
-$$
-
-$$
-\text{Savings Ratio}
-=
-\frac{\text{Monthly Income} - \text{Monthly Expenses}}
-{\text{Monthly Income}}
-$$
-
-Risk thresholds are configured through environment-backed application settings rather than being hardcoded in API routes.
-
-</details>
+- **Financial Digital Twin**: Captures monthly take-home pay, liquid savings, minimum comfort floor, fixed commitments, variable expenses, and multiple active EMIs.
+- **Deterministic Cash-Flow Engine**: Projects month-by-month balances across 6–60 month horizons under Conservative (`4%` yield, `+10%` variable buffer), Moderate (`8%` yield, `1.0x` variable), and Aggressive (`12%` yield, `-5%` variable) modes.
+- **Dual Runway Metrics**: Separates **Baseline Safety Runway** (months above comfort floor with income continuing) from **Income-Stop Runway** (months liquid reserves above the floor last if income becomes zero, plus exact breach month).
+- **What-If & Combined Stress Testing**: Models 8 scenario types (`salary-cut`, `job-loss`, `new-emi`, `rent-hike`, `lifestyle-up`, `medical`, `income-boost`, and `combined` multi-shock stacks) plus natural-language scenario parsing (`POST /api/scenarios/parse`).
+- **Decision Planner**: Computes safe (`DTI <= 40%`) and caution (`DTI <= 50%`) EMI ceilings, emergency-fund completion timelines, reverse goal savings requirements, and relocation rent comparisons.
+- **Milestone Goals**: Evaluates whether planned targets can be funded at maturity without breaching the user's comfort floor, storing immutable point-in-time `SimulationRun` snapshots for history replay.
+- **pgvector RAG Financial Explainer**: Retrieves curated financial guardrails via PostgreSQL `pgvector` cosine distance (`<=>`) with Python cosine fallback on SQLite, grounding responses in the user's live simulation metrics (with optional OpenAI-compatible LLM synthesis).
 
 ---
 
 ## Architecture
 
-Money Mirror is implemented as a modular full-stack application.
-
 ```mermaid
 flowchart TD
-    U[Browser] -->|HTML, CSS, JavaScript| API[FastAPI Application]
+    U[Browser / SPA] -->|HTTPS| EDGE[ALB / Optional CloudFront + S3]
+    EDGE --> API[FastAPI ASGI App on ECS Fargate / Docker]
 
-    API --> AUTH[JWT Authentication<br/>bcrypt Password Hashing]
-    API --> VALIDATE[Pydantic Validation]
-    API --> ROUTES[REST API Routes]
+    API --> MW[Middleware: CORS, Security Headers, X-Request-ID, Metrics]
+    MW --> AUTH[JWT Auth + bcrypt + Redis Token Revocation]
+    MW --> ROUTES[REST API Routes]
 
-    ROUTES --> ENGINE[Simulation Engine]
-    ROUTES --> ORM[SQLAlchemy ORM]
+    ROUTES --> CACHE[Redis Cache & Fixed-Window Rate Limiter]
+    ROUTES --> SIM[simulation.py: Cash-Flow & Risk Engine]
+    ROUTES --> PLAN[planner.py: Affordability & NL Parser]
+    ROUTES --> RAG[explainer.py: pgvector RAG]
+    ROUTES --> ORM[SQLAlchemy 2.0 ORM]
 
-    ENGINE --> TIMELINE[Cash-flow Timeline]
-    ENGINE --> METRICS[Risk Metrics]
-    ENGINE --> GOALS[Goal Evaluation]
-    ENGINE --> INSIGHTS[Insights and 10% Nudge]
-
-    ORM --> DB[(SQLite / PostgreSQL-Compatible)]
-
-    ENGINE --> RESULTS[Simulation Results]
-    RESULTS --> CHARTS[Chart.js Dashboard]
+    ORM --> DB[(RDS PostgreSQL 16 + pgvector / SQLite Dev)]
+    CACHE --> REDIS[(ElastiCache Redis 7 / In-Memory Fallback)]
+    MW --> OBS[CloudWatch Logs & Container Insights / Prometheus /metrics]
 ```
 
-### Separation of responsibilities
+### Simulation & Domain Model
 
-| Component | Responsibility |
+```text
+Next month balance:  B(t+1) = B(t) + B(t) * r + Income(t) - Expenses(t)
+Debt-to-Income:      DTI = Total Monthly EMIs / Total Monthly Income
+Emergency Coverage:  EF Ratio = Current Liquid Savings / Normal Monthly Expenses
+Income-Stop Runway:  (Current Liquid Savings - Minimum Comfort Floor) / Normal Monthly Expenses
+```
+
+### Module Structure
+
+| File / Directory | Responsibility |
 |---|---|
-| `main.py` | Application setup, middleware, and startup lifecycle |
-| `routes.py` | REST endpoints, request orchestration, and persistence |
-| `schemas.py` | Pydantic request and response models |
-| `auth_utils.py` | JWT generation/validation and password hashing |
-| `deps.py` | Database and authenticated-user dependencies |
-| `database.py` | SQLAlchemy models, database engine, and initialization |
-| `simulation.py` | Cash-flow simulation, risk metrics, goals, and advice generation |
-| `config.py` | Environment-driven settings and risk thresholds |
-| `money_mirror_app.html` | Client-side interface and Chart.js dashboard |
-| `seed_data.py` | Optional generic demo data for local testing |
-
-The simulation engine is independent of FastAPI and SQLAlchemy. It accepts plain Python data and returns plain Python results, making the financial logic easier to test, reuse, and extend.
-
----
-
-## Technology stack
-
-| Layer | Technology |
-|---|---|
-| Backend | Python 3.12, FastAPI |
-| Validation | Pydantic v2 |
-| Authentication | JWT using `python-jose`, bcrypt |
-| Database access | SQLAlchemy 2.0 |
-| Local database | SQLite |
-| Optional database configuration | PostgreSQL-compatible URL through `MM_DATABASE_URL` |
-| Frontend | Vanilla HTML5, CSS3, JavaScript |
-| Charts | Chart.js 4.4.0 |
-| Testing | pytest, FastAPI TestClient |
-| Containerization | Docker |
-| CI/CD | GitHub Actions |
-| Hosting | Hugging Face Spaces |
+| `main.py` | FastAPI application factory, CORS/security headers, `X-Request-ID` structured JSON logging, `/health`, `/metrics` |
+| `routes.py` | Thin HTTP handlers, response caching (`X-Cache`), rate limiting, and persistence orchestration |
+| `schemas.py` | Pydantic v2 request/response schemas and field validation |
+| `auth_utils.py` | Password strength validation, `bcrypt` hashing (12 rounds), and `HS256` JWT issuance (`jti` claims) |
+| `deps.py` | Scoped SQLAlchemy session dependency (`get_db`) and JWT + Redis revocation check (`get_current_user`) |
+| `cache.py` | Redis client wrapper, O(1) per-user cache-version invalidation, rate limiter, token blocklist, memory fallback |
+| `database.py` | SQLAlchemy models, composite indexes, `pgvector` extension initialization, and SQLite fallback |
+| `simulation.py` | Pure Python cash-flow simulator, baseline & income-stop metrics, goal deductions, insights, and advice |
+| `planner.py` | Pure Python EMI affordability checker, emergency-fund builder, reverse goal planner, relocation, NL parser |
+| `explainer.py` | Deterministic 64-dim embeddings, `pgvector` `<=>` cosine retrieval, grounded RAG + optional LLM synthesis |
+| `config.py` | Environment-driven configuration, production secret guardrails, risk band thresholds |
+| `money_mirror_app.html` | Single-page Warm Paper Ledger UI with Chart.js timelines |
+| `infra/terraform/` | Modular AWS IaC: VPC, NAT, ALB, ECS Fargate, ECR, RDS PostgreSQL 16, ElastiCache, S3, CloudFront, Secrets Manager |
+| `tests/` | Unit, integration, caching, RAG, and planner tests (26 test cases) |
 
 ---
 
-## API overview
-
-| Area | Method | Endpoint | Description |
-|---|---|---|---|
-| Health | `GET` | `/health` | Application and database connectivity status |
-| Authentication | `POST` | `/api/auth/register` | Create account and issue JWT |
-| Authentication | `POST` | `/api/auth/login` | Authenticate user and issue JWT |
-| Authentication | `GET` | `/api/auth/me` | Retrieve current authenticated user |
-| Profile | `GET` | `/api/profile` | Retrieve financial profile |
-| Profile | `PUT` | `/api/profile` | Create or update financial profile |
-| Scenarios | `GET` | `/api/scenarios` | List active scenarios |
-| Scenarios | `POST` | `/api/scenarios` | Create a scenario |
-| Scenarios | `PUT` | `/api/scenarios/{sid}` | Update a scenario |
-| Scenarios | `DELETE` | `/api/scenarios/{sid}` | Archive a scenario |
-| Scenarios | `GET` | `/api/scenarios/templates` | Retrieve built-in scenario templates |
-| Goals | `GET` | `/api/goals` | List active goals |
-| Goals | `POST` | `/api/goals` | Create a goal |
-| Goals | `PUT` | `/api/goals/{gid}` | Update a goal |
-| Goals | `DELETE` | `/api/goals/{gid}` | Archive a goal |
-| Simulation | `POST` | `/api/simulate` | Run baseline and scenario projections |
-| History | `GET` | `/api/simulations` | Retrieve paginated simulation history |
-| History | `GET` | `/api/simulations/{run_id}` | Retrieve a stored simulation run |
-
-Interactive OpenAPI documentation is available at `/docs` when the application is running.
-
----
-
-## Data model
+## Database Schema
 
 ```mermaid
 erDiagram
@@ -385,15 +111,13 @@ erDiagram
     FINANCIAL_PROFILES {
         int id PK
         int user_id FK
-        decimal income
-        decimal other_income
-        decimal savings
-        decimal min_balance
-        decimal rent
-        decimal utilities
+        float income
+        float other_income
+        float savings
+        float min_balance
         json emis
         int horizon_months
-        decimal safety_target
+        float safety_target
     }
 
     SCENARIOS {
@@ -409,7 +133,7 @@ erDiagram
         int id PK
         int user_id FK
         string name
-        decimal target_amount
+        float target_amount
         int target_months
         string category
         boolean is_active
@@ -423,90 +147,68 @@ erDiagram
         json result
         datetime created_at
     }
+
+    KNOWLEDGE_CHUNKS {
+        int id PK
+        string slug UK
+        string title
+        string category
+        string content
+        vector embedding
+    }
 ```
 
-Simulation results are stored as point-in-time snapshots. A previous run continues to show the profile and scenario state that produced it, even after a user updates their current profile.
+Full index definitions, constraints, `EXPLAIN (ANALYZE, BUFFERS)` query plans, connection pooling, and migration notes are documented in [`docs/database.md`](docs/database.md).
 
 ---
 
-## Security and privacy
+## API Overview
 
-### Implemented
+Full request/response payloads, validation error formats (`422`), rate-limit behavior (`429`), and authentication lifecycle are documented in [`docs/api.md`](docs/api.md).
 
-- Password hashing with bcrypt
-- JWT-based authentication
-- Authenticated access to user-specific resources
-- Password and email validation
-- Input validation through Pydantic schemas
-- Security response headers
-- Soft deletion for scenarios and goals
-- No bank credentials, SMS data, raw UPI records, or card transaction ingestion
-
-### Data approach
-
-Money Mirror uses self-entered monthly summary data. It does not request access to:
-
-- Bank accounts
-- UPI transaction history
-- SMS inboxes
-- Credit/debit card activity
-- Financial account credentials
-
-This keeps the application focused on decision simulation while reducing unnecessary collection of sensitive information.
-
----
-
-## Testing
-
-The project includes automated tests for both simulation logic and API workflows.
-
-### Unit tests
-
-The simulation and validation tests cover:
-
-- Baseline cash-flow calculations
-- Salary/job-loss impact on safety runway
-- Fixed and percentage rent-hike logic
-- One-time medical expense scenarios
-- Zero-income handling
-- Scenario type coverage
-- Simulation-mode calculations
-- Goal deduction and feasibility
-- Password validation rules
-
-### Integration testing
-
-The end-to-end API test covers:
-
-```text
-Register
-→ Retrieve profile
-→ Update profile
-→ Create goal
-→ Update goal
-→ Run simulation
-→ Verify goal result
-→ Delete goal
-→ Verify removal
-```
-
-Run tests locally:
-
-```bash
-pytest -v
-```
+| Area | Method | Endpoint | Description |
+|---|---|---|---|
+| Observability | `GET` | `/health` | Database, dialect, Redis connectivity, and cache backend status |
+| Observability | `GET` | `/metrics` | Prometheus OpenMetrics HTTP request and cache hit/miss counters |
+| Authentication | `POST` | `/api/auth/register` | Register account, initialize profile, and issue JWT |
+| Authentication | `POST` | `/api/auth/login` | Authenticate credentials and issue JWT |
+| Authentication | `POST` | `/api/auth/logout` | Revoke active JWT `jti` in Redis until natural expiration |
+| Authentication | `GET` | `/api/auth/me` | Return authenticated user identity |
+| Profile | `GET` / `PUT` | `/api/profile` | Read or update financial profile (invalidates user cache) |
+| Scenarios | `GET` / `POST` | `/api/scenarios` | List or create stress, positive, or combined scenarios |
+| Scenarios | `PUT` / `DELETE` | `/api/scenarios/{sid}` | Update or archive (`is_active=false`) a scenario |
+| Scenarios | `GET` | `/api/scenarios/templates` | Return cached scenario templates |
+| Scenarios | `POST` | `/api/scenarios/parse` | Parse natural-language prompt into structured scenario payload |
+| Goals | `GET` / `POST` | `/api/goals` | List or create milestone financial goals |
+| Goals | `PUT` / `DELETE` | `/api/goals/{gid}` | Update or archive a milestone goal |
+| Simulation | `POST` | `/api/simulate` | Run baseline + selected scenarios (+ optional combined stress) |
+| Decision Planner | `POST` | `/api/plan/analyze` | Run EMI affordability, EF builder, reverse goal, and rent comparison |
+| RAG Explainer | `GET` | `/api/explain/topics` | List curated financial knowledge-base topics |
+| RAG Explainer | `POST` | `/api/explain` | Retrieve top-k knowledge chunks and generate grounded explanation |
+| History | `GET` | `/api/simulations` | Paginated simulation history (`limit`, `offset`) |
+| History | `GET` | `/api/simulations/{run_id}` | Retrieve cached point-in-time simulation snapshot |
 
 ---
 
-## Local setup
+## Tech Stack
 
-### Prerequisites
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.11+, FastAPI, Pydantic v2, Uvicorn |
+| Security & Auth | JWT (`python-jose`), `bcrypt` (12 rounds), Redis token blocklist & rate limiting |
+| Database | SQLAlchemy 2.0, SQLite (local dev), Amazon RDS PostgreSQL 16 + `pgvector` (prod) |
+| Caching | Redis (`redis-py`) / Amazon ElastiCache Redis 7 with in-memory TTL fallback |
+| AI / Retrieval | `pgvector` cosine similarity + 64-dim deterministic embeddings (+ optional LLM API) |
+| Frontend | Zero-build HTML5/CSS3/JS SPA, Chart.js 4.4.0 |
+| Observability | `X-Request-ID` structured JSON logs, `/health`, Prometheus `/metrics`, AWS CloudWatch |
+| Testing & Linting | `pytest`, `pytest-cov`, FastAPI `TestClient`, `ruff` |
+| Infrastructure & CI/CD | Docker, Docker Compose, Terraform (AWS), GitHub Actions, Hugging Face Spaces |
 
-- Python 3.11+
-- Git
-- Optional: Docker & Terraform (for Compose / AWS)
+---
 
-### Clone & install
+## Local Setup
+
+### 1. Run with Python & SQLite (Zero External Dependencies)
 
 ```bash
 git clone https://github.com/Yamuna-b/MoneyMirror.git
@@ -516,54 +218,113 @@ source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### Run locally (SQLite + in-memory cache fallback)
-
+Start the server:
 ```powershell
+# Windows PowerShell
 $env:MM_ENV="development"
 uvicorn main:app --reload --port 8000
 ```
+```bash
+# macOS / Linux
+MM_ENV=development uvicorn main:app --reload --port 8000
+```
 
-Open:
-- Application: `http://localhost:8000`
-- API docs: `http://localhost:8000/docs`
-- Health & metrics: `http://localhost:8000/health` and `http://localhost:8000/metrics`
+Access:
+- Application UI: `http://localhost:8000`
+- Swagger API Docs: `http://localhost:8000/docs`
+- Health & Metrics: `http://localhost:8000/health` and `http://localhost:8000/metrics`
 
-### Run full local stack (PostgreSQL `pgvector` + Redis + FastAPI)
+Optional demo accounts can be seeded locally via `python seed_data.py` (`demo.user1@moneymirror.com` / `Demo@1234`, `demo.user2@moneymirror.com` / `Demo@5678`), or created directly in the UI using **Create account** + **Load Sample Case**.
+
+### 2. Run Full Stack with Docker Compose (`PostgreSQL pgvector` + `Redis` + `FastAPI`)
 
 ```bash
 docker compose up --build
 ```
 
-### Run tests
+Verify `GET http://localhost:8000/health` reports `"dialect": "postgresql"` and `"redis": "connected"`.
 
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env` for local overrides:
+
+| Variable | Default | Description |
+|---|---|---|
+| `MM_ENV` | `development` | `development` or `production` (`production` requires `MM_SECRET_KEY` >= 32 chars) |
+| `MM_SECRET_KEY` | dev secret | HS256 JWT signing secret (auto-generated in AWS Secrets Manager by Terraform) |
+| `MM_DATABASE_URL` | `sqlite:///./money_mirror.db` | SQLite or PostgreSQL connection string (`postgresql+psycopg2://...`) |
+| `MM_REDIS_URL` | `""` | Redis URL (`redis://host:6379/0`); falls back to in-memory TTL store if empty |
+| `MM_CACHE_TTL_SECONDS` | `300` | Cache TTL for simulation and RAG responses |
+| `MM_RATE_LIMIT_PER_MINUTE` | `60` | Fixed-window request cap per user/IP |
+| `MM_CORS_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated allowed origins |
+| `MM_LLM_API_KEY` | `""` | Optional OpenAI-compatible API key for RAG narrative synthesis |
+| `MM_LLM_MODEL` | `gpt-4o-mini` | Model name used when `MM_LLM_API_KEY` is configured |
+| `MM_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible base URL |
+
+---
+
+## Testing & CI/CD
+
+Run the test suite locally:
 ```bash
 pytest -v
 ```
 
----
+Run with coverage (requires `pytest-cov`):
+```bash
+pytest -v --cov=. --cov-report=term-missing
+```
 
-## 🌐 Production Deployment (AWS + Terraform)
-
-See [`infra/terraform/README.md`](infra/terraform/README.md) for provisioning:
-- **Frontend**: Amazon S3 + CloudFront (OAC)
-- **Backend**: AWS ECS Fargate + Application Load Balancer + Amazon ECR
-- **Database**: Amazon RDS PostgreSQL 16 (`pgvector`)
-- **Cache**: Amazon ElastiCache Redis 7
-- **Secrets & Monitoring**: AWS Secrets Manager, CloudWatch Logs + Container Insights, and Prometheus `/metrics`
-
-Environment variables:
-1. Set `MM_ENV=production`.
-2. Set `MM_SECRET_KEY` (minimum 32 characters, required in production).
-3. Inject `MM_DATABASE_URL` and `MM_REDIS_URL` (plus optional `MM_LLM_API_KEY`).
+GitHub Actions (`.github/workflows/deploy.yml`) runs on every push and pull request to `main`:
+1. `test`: `ruff check --select E9,F63,F7,F82 .` and `pytest -v --cov=. --cov-report=term-missing` across 26 unit and integration tests.
+2. `terraform-validate`: `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate` on `infra/terraform/`.
+3. `deploy-huggingface`: Auto-deploys `main` to Hugging Face Spaces when `HF_TOKEN` is configured.
+4. `deploy-aws-ecs`: Builds and pushes the Docker image to Amazon ECR, triggers an ECS Fargate rollout, and syncs S3/CloudFront when `vars.AWS_DEPLOY_ENABLED == 'true'`.
 
 ---
 
-## Disclaimer
+## Production Deployment (AWS + Terraform)
 
-Money Mirror is an educational financial planning and scenario-simulation tool. All results depend on user-entered information and configured assumptions and are not regulated financial, tax, or investment advice.
+The `infra/terraform/` module provisions a two-AZ VPC, NAT Gateway, Application Load Balancer, ECS Fargate service with CPU auto-scaling, Amazon ECR, RDS PostgreSQL 16 (`pgvector`), ElastiCache Redis 7.1, Amazon S3 (plus optional CloudFront via `enable_cloudfront`), AWS Secrets Manager, IAM least-privilege roles, and CloudWatch Logs/Insights.
 
-<div align="center">
+```bash
+cd infra/terraform
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform plan -out tfplan
+terraform apply tfplan
+```
 
-**Know your money’s future before it happens.**
+Detailed ECR image push, ECS rollout, verification, and `terraform destroy` instructions are in [`infra/terraform/README.md`](infra/terraform/README.md).
 
-</div>
+---
+
+## Screenshots
+
+Engineering and product proof screenshots are organized under [`docs/screenshots/`](docs/screenshots/) (see capture checklist in [`docs/system-design-and-interview.md`](docs/system-design-and-interview.md)):
+
+- `01-dashboard-overview.png` — Baseline vs. Income-Stop Runway, risk score, expense split, and balance projection
+- `03-simulation-result.png` — What-if scenarios, natural-language parser, and combined stress matrix
+- `05-decision-planner.png` — EMI affordability, emergency-fund builder, reverse goal math, and relocation comparison
+- `06-fastapi-swagger.png` — Auto-generated OpenAPI documentation
+- `14-pytest-passing.png` — Automated test suite and coverage report
+- `17-github-actions-pipeline.png` — CI/CD workflow run
+- `24-terraform-apply.png` — AWS infrastructure provisioning via Terraform
+- `26-cloudwatch-dashboard.png` — CloudWatch metrics and structured request logs
+
+---
+
+## Known Limitations & Future Work
+
+- **Known limitations**: Projections are deterministic (point estimates rather than Monte Carlo distributions); schema creation currently uses `Base.metadata.create_all` rather than Alembic migrations; authentication uses 7-day JWTs with Redis revocation on logout rather than short-lived access tokens with rotating refresh tokens; CloudFront creation requires AWS account verification on new accounts (`enable_cloudfront = false` by default).
+- **Planned improvements**: Alembic DDL migrations, Monte Carlo p10/p50/p90 cash-flow bands, rotating HTTP-only refresh tokens, SQS asynchronous simulation workers for large batch workloads, and published `k6`/`locust` latency benchmarks.
+
+---
+
+## Disclaimer & License
+
+MoneyMirror is an educational financial planning and scenario-simulation tool. All outputs depend on user-supplied inputs and configured assumptions and do not constitute regulated financial, investment, tax, or credit advice.
+
+Licensed under the [MIT License](LICENSE).

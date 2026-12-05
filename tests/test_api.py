@@ -63,6 +63,7 @@ def client(db_session):
 def test_health_check(client):
     res = client.get("/health")
     assert res.status_code == 200
+    assert res.headers.get("X-Request-ID")
     data = res.json()
     assert data["status"] == "ok"
     assert data["database"] == "connected"
