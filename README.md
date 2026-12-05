@@ -12,9 +12,7 @@ pinned: false
 
 **Deterministic personal cash-flow simulator and financial stress-testing platform for modeling how income, expenses, EMIs, milestone goals, and unexpected shocks affect future savings.**
 
-Built for salaried professionals and students who want to evaluate financial commitments (new loans, rent increases, career breaks, or major purchases) before committing, without sharing bank credentials or SMS/UPI transaction feeds.
-
-[Live Demo (Hugging Face)](https://yamunabalamurugan-moneymirror.hf.space/) · [Interactive API Docs (Swagger)](https://yamunabalamurugan-moneymirror.hf.space/docs) · [Database Architecture](docs/database.md) · [REST API Reference](docs/api.md) · [System Design & Interview Guide](docs/system-design-and-interview.md)
+Built for salaried professionals and students who want to test financial decisions—such as taking a new EMI, absorbing a rent increase, or handling a temporary income interruption—without linking bank accounts or sharing transaction feeds.
 
 [![CI/CD Pipeline](https://github.com/Yamuna-b/MoneyMirror/actions/workflows/deploy.yml/badge.svg)](https://github.com/Yamuna-b/MoneyMirror/actions/workflows/deploy.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
@@ -27,15 +25,30 @@ Built for salaried professionals and students who want to evaluate financial com
 
 ---
 
+## Live Deployments & Documentation
+
+| Environment | Stack | URLs |
+|---|---|---|
+| **AWS Production** *(active while Terraform stack is up)* | ECS Fargate, ALB, RDS PostgreSQL 16 (`pgvector`), ElastiCache Redis 7, Secrets Manager, CloudWatch | [App](http://moneymirror-prod-alb-2116618089.ap-south-1.elb.amazonaws.com/) · [Swagger](http://moneymirror-prod-alb-2116618089.ap-south-1.elb.amazonaws.com/docs) · [Health](http://moneymirror-prod-alb-2116618089.ap-south-1.elb.amazonaws.com/health) |
+| **Hugging Face Demo** *(always-on)* | Docker Space, SQLite, in-memory cache fallback | [App](https://yamunabalamurugan-moneymirror.hf.space/) · [Swagger](https://yamunabalamurugan-moneymirror.hf.space/docs) · [Health](https://yamunabalamurugan-moneymirror.hf.space/health) |
+
+- **Database Architecture & Query Plans**: [`docs/database.md`](docs/database.md)
+- **REST API Reference & Error Contracts**: [`docs/api.md`](docs/api.md)
+- **AWS Terraform Deployment Guide**: [`infra/terraform/README.md`](infra/terraform/README.md)
+- **System Design (1M Users) & Interview Prep**: [`docs/system-design-and-interview.md`](docs/system-design-and-interview.md)
+
+---
+
 ## Core Capabilities
 
-- **Financial Digital Twin**: Captures monthly take-home pay, liquid savings, minimum comfort floor, fixed commitments, variable expenses, and multiple active EMIs.
-- **Deterministic Cash-Flow Engine**: Projects month-by-month balances across 6–60 month horizons under Conservative (`4%` yield, `+10%` variable buffer), Moderate (`8%` yield, `1.0x` variable), and Aggressive (`12%` yield, `-5%` variable) modes.
-- **Dual Runway Metrics**: Separates **Baseline Safety Runway** (months above comfort floor with income continuing) from **Income-Stop Runway** (months liquid reserves above the floor last if income becomes zero, plus exact breach month).
-- **What-If & Combined Stress Testing**: Models 8 scenario types (`salary-cut`, `job-loss`, `new-emi`, `rent-hike`, `lifestyle-up`, `medical`, `income-boost`, and `combined` multi-shock stacks) plus natural-language scenario parsing (`POST /api/scenarios/parse`).
-- **Decision Planner**: Computes safe (`DTI <= 40%`) and caution (`DTI <= 50%`) EMI ceilings, emergency-fund completion timelines, reverse goal savings requirements, and relocation rent comparisons.
-- **Milestone Goals**: Evaluates whether planned targets can be funded at maturity without breaching the user's comfort floor, storing immutable point-in-time `SimulationRun` snapshots for history replay.
-- **pgvector RAG Financial Explainer**: Retrieves curated financial guardrails via PostgreSQL `pgvector` cosine distance (`<=>`) with Python cosine fallback on SQLite, grounding responses in the user's live simulation metrics (with optional OpenAI-compatible LLM synthesis).
+- **Financial Digital Twin**: Models monthly salary, other income, liquid savings, minimum comfort floor, fixed commitments, variable spending, and multiple active EMIs.
+- **Deterministic Simulation Engine**: Projects month-by-month balances across 6–60 month horizons under Conservative (`4%` yield, `+10%` variable buffer), Moderate (`8%` yield, `1.0x` variable), and Aggressive (`12%` yield, `-5%` variable) modes.
+- **Dual Runway Metrics**: Separates **Baseline Safety Runway** (months above comfort floor with income continuing) from **Income-Stop Runway** (months liquid reserves above the floor last if income drops to zero, plus exact breach month).
+- **What-If & Combined Stress Testing**: Supports 8 scenario types (`salary-cut`, `job-loss`, `new-emi`, `rent-hike`, `lifestyle-up`, `medical`, `income-boost`, and `combined` multi-shock arrays) plus natural-language parsing (`POST /api/scenarios/parse`).
+- **Decision Planner (`POST /api/plan/analyze`)**: Computes safe (`DTI <= 40%`) and caution (`DTI <= 50%`) EMI ceilings across modes, emergency-fund build timelines, reverse goal savings requirements, and relocation rent comparisons.
+- **Milestone Goals & Snapshots**: Evaluates whether target goals can be funded on time without breaching the safety floor and persists immutable `SimulationRun` snapshots for history replay.
+- **pgvector RAG Financial Explainer (`POST /api/explain`)**: Retrieves financial guardrails via PostgreSQL `pgvector` cosine distance (`<=>`) with Python cosine fallback on SQLite, grounding responses in the user's live simulation metrics (with optional OpenAI-compatible LLM synthesis).
+- **Redis Caching, Rate Limiting & JWT Revocation**: Caches simulation and RAG payloads with O(1) per-user version invalidation (`X-Cache: HIT|MISS`), enforces fixed-window rate limits (`429`), and revokes logged-out JWT `jti` claims (`POST /api/auth/logout`).
 
 ---
 
@@ -43,7 +56,7 @@ Built for salaried professionals and students who want to evaluate financial com
 
 ```mermaid
 flowchart TD
-    U[Browser / SPA] -->|HTTPS| EDGE[ALB / Optional CloudFront + S3]
+    U[Browser / Warm Paper Ledger SPA] -->|HTTP / HTTPS| EDGE[ALB / Hugging Face Edge]
     EDGE --> API[FastAPI ASGI App on ECS Fargate / Docker]
 
     API --> MW[Middleware: CORS, Security Headers, X-Request-ID, Metrics]
@@ -61,7 +74,7 @@ flowchart TD
     MW --> OBS[CloudWatch Logs & Container Insights / Prometheus /metrics]
 ```
 
-### Simulation & Domain Model
+### Core Formulas
 
 ```text
 Next month balance:  B(t+1) = B(t) + B(t) * r + Income(t) - Expenses(t)
@@ -70,23 +83,23 @@ Emergency Coverage:  EF Ratio = Current Liquid Savings / Normal Monthly Expenses
 Income-Stop Runway:  (Current Liquid Savings - Minimum Comfort Floor) / Normal Monthly Expenses
 ```
 
-### Module Structure
+### Module Responsibilities
 
-| File / Directory | Responsibility |
+| Path | Responsibility |
 |---|---|
-| `main.py` | FastAPI application factory, CORS/security headers, `X-Request-ID` structured JSON logging, `/health`, `/metrics` |
-| `routes.py` | Thin HTTP handlers, response caching (`X-Cache`), rate limiting, and persistence orchestration |
-| `schemas.py` | Pydantic v2 request/response schemas and field validation |
-| `auth_utils.py` | Password strength validation, `bcrypt` hashing (12 rounds), and `HS256` JWT issuance (`jti` claims) |
-| `deps.py` | Scoped SQLAlchemy session dependency (`get_db`) and JWT + Redis revocation check (`get_current_user`) |
+| `main.py` | FastAPI app factory, CORS & security headers, `X-Request-ID` JSON access logging, `/health`, `/metrics` |
+| `routes.py` | Thin HTTP handlers, response caching (`X-Cache`), rate limiting, and DB orchestration |
+| `schemas.py` | Pydantic v2 request/response validation schemas |
+| `auth_utils.py` | Password rules, `bcrypt` hashing (12 rounds), and `HS256` JWT issuance (`jti` claims) |
+| `deps.py` | Scoped SQLAlchemy session (`get_db`) and JWT + Redis revocation check (`get_current_user`) |
 | `cache.py` | Redis client wrapper, O(1) per-user cache-version invalidation, rate limiter, token blocklist, memory fallback |
 | `database.py` | SQLAlchemy models, composite indexes, `pgvector` extension initialization, and SQLite fallback |
-| `simulation.py` | Pure Python cash-flow simulator, baseline & income-stop metrics, goal deductions, insights, and advice |
-| `planner.py` | Pure Python EMI affordability checker, emergency-fund builder, reverse goal planner, relocation, NL parser |
-| `explainer.py` | Deterministic 64-dim embeddings, `pgvector` `<=>` cosine retrieval, grounded RAG + optional LLM synthesis |
+| `simulation.py` | Pure Python cash-flow simulator, baseline & income-stop metrics, goal deductions, insights, advice |
+| `planner.py` | Pure Python EMI affordability, emergency-fund builder, reverse goal math, relocation check, NL parser |
+| `explainer.py` | 64-dim deterministic embeddings, `pgvector` `<=>` cosine retrieval, grounded RAG + optional LLM API |
 | `config.py` | Environment-driven configuration, production secret guardrails, risk band thresholds |
-| `money_mirror_app.html` | Single-page Warm Paper Ledger UI with Chart.js timelines |
-| `infra/terraform/` | Modular AWS IaC: VPC, NAT, ALB, ECS Fargate, ECR, RDS PostgreSQL 16, ElastiCache, S3, CloudFront, Secrets Manager |
+| `money_mirror_app.html` | Zero-build Warm Paper Ledger SPA and Chart.js visualizations |
+| `infra/terraform/` | Modular AWS IaC (VPC, NAT, ALB, ECS Fargate, ECR, RDS PostgreSQL 16, ElastiCache, S3, Secrets Manager) |
 | `tests/` | Unit, integration, caching, RAG, and planner tests (26 test cases) |
 
 ---
@@ -158,33 +171,33 @@ erDiagram
     }
 ```
 
-Full index definitions, constraints, `EXPLAIN (ANALYZE, BUFFERS)` query plans, connection pooling, and migration notes are documented in [`docs/database.md`](docs/database.md).
+Details on composite indexes (`ix_profiles_user_id`, `ix_scenarios_user_active`, `ix_goals_user_active`, `ix_sim_runs_user_created`), `EXPLAIN (ANALYZE, BUFFERS)` query plans, pooling, and backups are in [`docs/database.md`](docs/database.md).
 
 ---
 
-## API Overview
+## REST API Overview
 
-Full request/response payloads, validation error formats (`422`), rate-limit behavior (`429`), and authentication lifecycle are documented in [`docs/api.md`](docs/api.md).
+Full request/response examples, validation (`422`) and rate-limit (`429`) formats, pagination, and auth lifecycle are in [`docs/api.md`](docs/api.md).
 
 | Area | Method | Endpoint | Description |
 |---|---|---|---|
 | Observability | `GET` | `/health` | Database, dialect, Redis connectivity, and cache backend status |
 | Observability | `GET` | `/metrics` | Prometheus OpenMetrics HTTP request and cache hit/miss counters |
-| Authentication | `POST` | `/api/auth/register` | Register account, initialize profile, and issue JWT |
+| Authentication | `POST` | `/api/auth/register` | Register user, initialize profile, and issue JWT |
 | Authentication | `POST` | `/api/auth/login` | Authenticate credentials and issue JWT |
 | Authentication | `POST` | `/api/auth/logout` | Revoke active JWT `jti` in Redis until natural expiration |
 | Authentication | `GET` | `/api/auth/me` | Return authenticated user identity |
 | Profile | `GET` / `PUT` | `/api/profile` | Read or update financial profile (invalidates user cache) |
 | Scenarios | `GET` / `POST` | `/api/scenarios` | List or create stress, positive, or combined scenarios |
 | Scenarios | `PUT` / `DELETE` | `/api/scenarios/{sid}` | Update or archive (`is_active=false`) a scenario |
-| Scenarios | `GET` | `/api/scenarios/templates` | Return cached scenario templates |
-| Scenarios | `POST` | `/api/scenarios/parse` | Parse natural-language prompt into structured scenario payload |
+| Scenarios | `GET` | `/api/scenarios/templates` | Return cached quick-add templates |
+| Scenarios | `POST` | `/api/scenarios/parse` | Parse plain-English description into scenario payload |
 | Goals | `GET` / `POST` | `/api/goals` | List or create milestone financial goals |
 | Goals | `PUT` / `DELETE` | `/api/goals/{gid}` | Update or archive a milestone goal |
 | Simulation | `POST` | `/api/simulate` | Run baseline + selected scenarios (+ optional combined stress) |
 | Decision Planner | `POST` | `/api/plan/analyze` | Run EMI affordability, EF builder, reverse goal, and rent comparison |
-| RAG Explainer | `GET` | `/api/explain/topics` | List curated financial knowledge-base topics |
-| RAG Explainer | `POST` | `/api/explain` | Retrieve top-k knowledge chunks and generate grounded explanation |
+| RAG Explainer | `GET` | `/api/explain/topics` | List curated personal-finance knowledge topics |
+| RAG Explainer | `POST` | `/api/explain` | Retrieve top-k knowledge chunks via vector search + grounded explanation |
 | History | `GET` | `/api/simulations` | Paginated simulation history (`limit`, `offset`) |
 | History | `GET` | `/api/simulations/{run_id}` | Retrieve cached point-in-time simulation snapshot |
 
@@ -196,11 +209,11 @@ Full request/response payloads, validation error formats (`422`), rate-limit beh
 |---|---|
 | Backend | Python 3.11+, FastAPI, Pydantic v2, Uvicorn |
 | Security & Auth | JWT (`python-jose`), `bcrypt` (12 rounds), Redis token blocklist & rate limiting |
-| Database | SQLAlchemy 2.0, SQLite (local dev), Amazon RDS PostgreSQL 16 + `pgvector` (prod) |
+| Database | SQLAlchemy 2.0, SQLite (dev), Amazon RDS PostgreSQL 16 + `pgvector` (prod) |
 | Caching | Redis (`redis-py`) / Amazon ElastiCache Redis 7 with in-memory TTL fallback |
-| AI / Retrieval | `pgvector` cosine similarity + 64-dim deterministic embeddings (+ optional LLM API) |
+| AI / Retrieval | `pgvector` cosine distance (`<=>`) + 64-dim deterministic embeddings (+ optional LLM API) |
 | Frontend | Zero-build HTML5/CSS3/JS SPA, Chart.js 4.4.0 |
-| Observability | `X-Request-ID` structured JSON logs, `/health`, Prometheus `/metrics`, AWS CloudWatch |
+| Observability | `X-Request-ID` JSON logs, `/health`, Prometheus `/metrics`, AWS CloudWatch |
 | Testing & Linting | `pytest`, `pytest-cov`, FastAPI `TestClient`, `ruff` |
 | Infrastructure & CI/CD | Docker, Docker Compose, Terraform (AWS), GitHub Actions, Hugging Face Spaces |
 
@@ -208,7 +221,7 @@ Full request/response payloads, validation error formats (`422`), rate-limit beh
 
 ## Local Setup
 
-### 1. Run with Python & SQLite (Zero External Dependencies)
+### Option 1: Python + SQLite (Fastest Local Run)
 
 ```bash
 git clone https://github.com/Yamuna-b/MoneyMirror.git
@@ -229,14 +242,14 @@ uvicorn main:app --reload --port 8000
 MM_ENV=development uvicorn main:app --reload --port 8000
 ```
 
-Access:
-- Application UI: `http://localhost:8000`
-- Swagger API Docs: `http://localhost:8000/docs`
+Open:
+- App UI: `http://localhost:8000`
+- Swagger UI: `http://localhost:8000/docs`
 - Health & Metrics: `http://localhost:8000/health` and `http://localhost:8000/metrics`
 
-Optional demo accounts can be seeded locally via `python seed_data.py` (`demo.user1@moneymirror.com` / `Demo@1234`, `demo.user2@moneymirror.com` / `Demo@5678`), or created directly in the UI using **Create account** + **Load Sample Case**.
+Create an account in the UI and click **Load Sample Case**, or seed local demo users with `python seed_data.py` (`demo.user1@moneymirror.com` / `Demo@1234`, `demo.user2@moneymirror.com` / `Demo@5678`).
 
-### 2. Run Full Stack with Docker Compose (`PostgreSQL pgvector` + `Redis` + `FastAPI`)
+### Option 2: Docker Compose (`PostgreSQL pgvector` + `Redis` + `FastAPI`)
 
 ```bash
 docker compose up --build
@@ -252,42 +265,42 @@ Copy `.env.example` to `.env` for local overrides:
 
 | Variable | Default | Description |
 |---|---|---|
-| `MM_ENV` | `development` | `development` or `production` (`production` requires `MM_SECRET_KEY` >= 32 chars) |
-| `MM_SECRET_KEY` | dev secret | HS256 JWT signing secret (auto-generated in AWS Secrets Manager by Terraform) |
-| `MM_DATABASE_URL` | `sqlite:///./money_mirror.db` | SQLite or PostgreSQL connection string (`postgresql+psycopg2://...`) |
-| `MM_REDIS_URL` | `""` | Redis URL (`redis://host:6379/0`); falls back to in-memory TTL store if empty |
-| `MM_CACHE_TTL_SECONDS` | `300` | Cache TTL for simulation and RAG responses |
+| `MM_ENV` | `development` | `development` or `production` (`production` enforces `MM_SECRET_KEY` >= 32 chars) |
+| `MM_SECRET_KEY` | dev secret | `HS256` JWT signing key (managed by AWS Secrets Manager in Terraform) |
+| `MM_DATABASE_URL` | `sqlite:///./money_mirror.db` | SQLite or PostgreSQL connection URL (`postgresql+psycopg2://...`) |
+| `MM_REDIS_URL` | `""` | Redis URL (`redis://host:6379/0`); falls back to in-memory TTL store if unset |
+| `MM_CACHE_TTL_SECONDS` | `300` | TTL for cached simulation and RAG responses |
 | `MM_RATE_LIMIT_PER_MINUTE` | `60` | Fixed-window request cap per user/IP |
 | `MM_CORS_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated allowed origins |
 | `MM_LLM_API_KEY` | `""` | Optional OpenAI-compatible API key for RAG narrative synthesis |
-| `MM_LLM_MODEL` | `gpt-4o-mini` | Model name used when `MM_LLM_API_KEY` is configured |
-| `MM_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible base URL |
+| `MM_LLM_MODEL` | `gpt-4o-mini` | Model name used when `MM_LLM_API_KEY` is set |
+| `MM_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible chat completions base URL |
 
 ---
 
 ## Testing & CI/CD
 
-Run the test suite locally:
+Run all 26 unit and integration tests locally:
 ```bash
 pytest -v
 ```
 
-Run with coverage (requires `pytest-cov`):
+Run with line coverage:
 ```bash
 pytest -v --cov=. --cov-report=term-missing
 ```
 
 GitHub Actions (`.github/workflows/deploy.yml`) runs on every push and pull request to `main`:
-1. `test`: `ruff check --select E9,F63,F7,F82 .` and `pytest -v --cov=. --cov-report=term-missing` across 26 unit and integration tests.
-2. `terraform-validate`: `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate` on `infra/terraform/`.
-3. `deploy-huggingface`: Auto-deploys `main` to Hugging Face Spaces when `HF_TOKEN` is configured.
-4. `deploy-aws-ecs`: Builds and pushes the Docker image to Amazon ECR, triggers an ECS Fargate rollout, and syncs S3/CloudFront when `vars.AWS_DEPLOY_ENABLED == 'true'`.
+1. `test`: `ruff check --select E9,F63,F7,F82 .` and `pytest -v --cov=. --cov-report=term-missing`.
+2. `terraform-validate`: `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate` in `infra/terraform/`.
+3. `deploy-huggingface`: Pushes `main` to Hugging Face Spaces when `HF_TOKEN` is set.
+4. `deploy-aws-ecs`: Authenticates via AWS OIDC (`AWS_ROLE_ARN`), builds and pushes the Docker image to Amazon ECR, rolls out ECS Fargate, and syncs S3/CloudFront when `vars.AWS_DEPLOY_ENABLED == 'true'`.
 
 ---
 
 ## Production Deployment (AWS + Terraform)
 
-The `infra/terraform/` module provisions a two-AZ VPC, NAT Gateway, Application Load Balancer, ECS Fargate service with CPU auto-scaling, Amazon ECR, RDS PostgreSQL 16 (`pgvector`), ElastiCache Redis 7.1, Amazon S3 (plus optional CloudFront via `enable_cloudfront`), AWS Secrets Manager, IAM least-privilege roles, and CloudWatch Logs/Insights.
+The `infra/terraform/` module provisions a two-AZ VPC, NAT Gateway, Application Load Balancer, ECS Fargate service with CPU auto-scaling, Amazon ECR, RDS PostgreSQL 16 (`pgvector`), ElastiCache Redis 7.1, Amazon S3 (with optional CloudFront via `enable_cloudfront`), AWS Secrets Manager, IAM least-privilege roles, and CloudWatch Logs/Insights.
 
 ```bash
 cd infra/terraform
@@ -297,34 +310,19 @@ terraform plan -out tfplan
 terraform apply tfplan
 ```
 
-Detailed ECR image push, ECS rollout, verification, and `terraform destroy` instructions are in [`infra/terraform/README.md`](infra/terraform/README.md).
-
----
-
-## Screenshots
-
-Engineering and product proof screenshots are organized under [`docs/screenshots/`](docs/screenshots/) (see capture checklist in [`docs/system-design-and-interview.md`](docs/system-design-and-interview.md)):
-
-- `01-dashboard-overview.png` — Baseline vs. Income-Stop Runway, risk score, expense split, and balance projection
-- `03-simulation-result.png` — What-if scenarios, natural-language parser, and combined stress matrix
-- `05-decision-planner.png` — EMI affordability, emergency-fund builder, reverse goal math, and relocation comparison
-- `06-fastapi-swagger.png` — Auto-generated OpenAPI documentation
-- `14-pytest-passing.png` — Automated test suite and coverage report
-- `17-github-actions-pipeline.png` — CI/CD workflow run
-- `24-terraform-apply.png` — AWS infrastructure provisioning via Terraform
-- `26-cloudwatch-dashboard.png` — CloudWatch metrics and structured request logs
+Full ECR push, ECS deployment, verification, and `terraform destroy` instructions are in [`infra/terraform/README.md`](infra/terraform/README.md).
 
 ---
 
 ## Known Limitations & Future Work
 
-- **Known limitations**: Projections are deterministic (point estimates rather than Monte Carlo distributions); schema creation currently uses `Base.metadata.create_all` rather than Alembic migrations; authentication uses 7-day JWTs with Redis revocation on logout rather than short-lived access tokens with rotating refresh tokens; CloudFront creation requires AWS account verification on new accounts (`enable_cloudfront = false` by default).
-- **Planned improvements**: Alembic DDL migrations, Monte Carlo p10/p50/p90 cash-flow bands, rotating HTTP-only refresh tokens, SQS asynchronous simulation workers for large batch workloads, and published `k6`/`locust` latency benchmarks.
+- **Known limitations**: Projections are deterministic rather than Monte Carlo distributions; schema creation uses `Base.metadata.create_all` rather than Alembic migrations; authentication uses 7-day JWTs with Redis revocation on logout rather than short-lived access tokens with rotating refresh tokens; CloudFront creation is gated behind `enable_cloudfront = false` until AWS account verification is completed.
+- **Planned improvements**: Alembic DDL migrations, Monte Carlo p10/p50/p90 bands, rotating HTTP-only refresh tokens, SQS async simulation workers for batch workloads, and published `k6`/`locust` load benchmarks.
 
 ---
 
 ## Disclaimer & License
 
-MoneyMirror is an educational financial planning and scenario-simulation tool. All outputs depend on user-supplied inputs and configured assumptions and do not constitute regulated financial, investment, tax, or credit advice.
+MoneyMirror is an educational financial planning and scenario-simulation tool. Outputs depend on user-supplied inputs and configured assumptions and do not constitute regulated financial, investment, tax, or credit advice.
 
 Licensed under the [MIT License](LICENSE).
