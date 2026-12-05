@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 
 UTC = timezone.utc
@@ -243,6 +244,84 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
     user = db.query(User).filter(User.email == form.username).first()
     if not user or not verify_password(form.password, user.hashed_pw):
         raise HTTPException(401, "Incorrect email or password")
+    token = create_token({"sub": user.email})
+    return TokenResponse(access_token=token, user_name=user.name, user_email=user.email)
+
+
+@router.post("/auth/demo", response_model=TokenResponse)
+def start_demo_session(request: Request, db: Session = Depends(get_db)):
+    """Provision an isolated, pre-seeded guest ledger for zero-signup preview."""
+    client_ip = request.client.host if request.client else "unknown"
+    _enforce_rate_limit("auth_demo", client_ip)
+    guest_id = uuid.uuid4().hex[:10]
+    user = User(
+        name="Guest Demo",
+        email=f"demo+{guest_id}@moneymirror.local",
+        hashed_pw=hash_password(uuid.uuid4().hex),
+    )
+    db.add(user)
+    db.flush()
+
+    profile = FinancialProfile(
+        user_id=user.id,
+        income=65000,
+        other_income=5000,
+        savings=120000,
+        min_balance=15000,
+        safety_target=6.0,
+        horizon_months=12,
+        rent=15000,
+        utilities=2500,
+        insurance=1000,
+        subscriptions=800,
+        food=6000,
+        transport=3000,
+        dining=4000,
+        shopping=3000,
+        misc=2000,
+        emis=[{"name": "Bike loan", "amount": 4000}],
+    )
+    db.add(profile)
+    db.flush()
+
+    goals = [
+        Goal(user_id=user.id, name="Buy Laptop", target_amount=45000, target_months=6, category="gadgets"),
+        Goal(user_id=user.id, name="Higher Studies Prep", target_amount=80000, target_months=12, category="education"),
+    ]
+    scenarios = [
+        Scenario(
+            user_id=user.id,
+            name="30% Salary Cut (6 mo)",
+            scenario_type="salary-cut",
+            params={"cut": 30, "dur": 6, "start": 2},
+        ),
+        Scenario(
+            user_id=user.id,
+            name="Rent Hike (+₹2,000)",
+            scenario_type="rent-hike",
+            params={"amount": 2000, "start": 1},
+        ),
+        Scenario(
+            user_id=user.id,
+            name="Medical Bill (₹50k)",
+            scenario_type="medical",
+            params={"amount": 50000, "month": 4},
+        ),
+    ]
+    db.add_all(goals + scenarios)
+    db.flush()
+
+    result = run_simulation_for_profile(profile, scenarios, "moderate", goals, combine_scenarios=True)
+    db.add(
+        SimulationRun(
+            user_id=user.id,
+            profile_snapshot=build_profile_dict(profile),
+            scenario_ids=[s.id for s in scenarios],
+            result=result,
+        )
+    )
+    db.commit()
+
     token = create_token({"sub": user.email})
     return TokenResponse(access_token=token, user_name=user.name, user_email=user.email)
 

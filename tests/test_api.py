@@ -149,3 +149,17 @@ def test_user_flow_auth_and_goals(client):
     res = client.get("/api/goals", headers=headers)
     assert res.status_code == 200
     assert len(res.json()) == 0
+
+
+def test_one_click_demo_session(client):
+    res = client.post("/api/auth/demo")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["user_name"] == "Guest Demo"
+    headers = {"Authorization": f"Bearer {data['access_token']}"}
+
+    runs = client.get("/api/simulations", headers=headers).json()["items"]
+    assert len(runs) == 1
+    sim = client.get(f"/api/simulations/{runs[0]['id']}", headers=headers).json()
+    assert sim["baseline"]["metrics"]["income_stop_risk_month"] is not None
+    assert len(sim["scenarios"]) >= 3
