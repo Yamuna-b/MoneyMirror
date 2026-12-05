@@ -100,3 +100,9 @@ variable "single_nat_gateway" {
   type        = bool
   default     = true
 }
+
+variable "enable_cloudfront" {
+  description = "Provision CloudFront distribution (requires AWS account verification for new accounts)"
+  type        = bool
+  default     = false
+}

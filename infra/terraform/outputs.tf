@@ -1,11 +1,11 @@
 output "cloudfront_url" {
-  description = "Primary HTTPS URL via CloudFront (S3 frontend + ALB/ECS API)"
-  value       = "https://${aws_cloudfront_distribution.main.domain_name}"
+  description = "Primary HTTPS URL via CloudFront (empty when enable_cloudfront = false)"
+  value       = var.enable_cloudfront ? "https://${aws_cloudfront_distribution.main[0].domain_name}" : ""
 }
 
 output "cloudfront_distribution_id" {
-  description = "CloudFront distribution ID for cache invalidation"
-  value       = aws_cloudfront_distribution.main.id
+  description = "CloudFront distribution ID for cache invalidation (empty when enable_cloudfront = false)"
+  value       = var.enable_cloudfront ? aws_cloudfront_distribution.main[0].id : ""
 }
 
 output "frontend_bucket_name" {

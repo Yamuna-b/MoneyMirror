@@ -51,7 +51,8 @@ resource "aws_iam_role" "ecs_task" {
 }
 
 locals {
-  resolved_cors = var.cors_origins != "" ? var.cors_origins : "https://${aws_cloudfront_distribution.main.domain_name},http://${aws_lb.main.dns_name}"
+  cf_origin     = var.enable_cloudfront ? "https://${aws_cloudfront_distribution.main[0].domain_name}," : ""
+  resolved_cors = var.cors_origins != "" ? var.cors_origins : "${local.cf_origin}http://${aws_lb.main.dns_name}"
   redis_url     = "redis://${aws_elasticache_cluster.redis.cache_nodes[0].address}:${aws_elasticache_cluster.redis.cache_nodes[0].port}/0"
 }
 
