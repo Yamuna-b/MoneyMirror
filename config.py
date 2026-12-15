@@ -42,6 +42,7 @@ class Settings:
     redis_url: str
     cache_ttl_seconds: int
     rate_limit_per_minute: int
+    guest_ttl_hours: int
     access_token_expire_minutes: int
     cors_origins: tuple[str, ...]
 
@@ -93,6 +94,7 @@ def get_settings() -> Settings:
         redis_url=os.getenv("MM_REDIS_URL", "").strip(),
         cache_ttl_seconds=_i("MM_CACHE_TTL_SECONDS", 300),
         rate_limit_per_minute=_i("MM_RATE_LIMIT_PER_MINUTE", 60),
+        guest_ttl_hours=_i("MM_GUEST_TTL_HOURS", 24),
         access_token_expire_minutes=_i("MM_ACCESS_TOKEN_MINUTES", 60 * 24 * 7),
         cors_origins=_origins("MM_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"),
         default_horizon_months=_i("MM_DEFAULT_HORIZON_MONTHS", 12),

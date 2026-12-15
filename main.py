@@ -26,8 +26,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from cache import redis_health
 from config import get_settings
-from database import engine, init_db
-from routes import router as api_router
+from database import SessionLocal, engine, init_db
+from routes import cleanup_expired_guest_accounts, router as api_router
 from deps import get_db
 
 logger = logging.getLogger("money_mirror")
@@ -90,6 +90,11 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         init_db()
+        try:
+            with SessionLocal() as db:
+                cleanup_expired_guest_accounts(db)
+        except Exception as exc:
+            logger.warning("Guest cleanup on startup skipped: %s", exc)
         logger.info("Application startup complete.")
         yield
 

@@ -59,6 +59,7 @@ Base = declarative_base()
 
 
 def init_db() -> None:
+    cfg = get_settings()
     try:
         if not _is_sqlite and HAS_PGVECTOR:
             try:
@@ -68,12 +69,12 @@ def init_db() -> None:
                 logger.warning("Could not enable pgvector extension automatically: %s", ext_exc)
         Base.metadata.create_all(bind=engine)
     except SQLAlchemyError as exc:
-        if not _is_sqlite:
-            logger.warning("Primary DB unreachable, falling back to local SQLite.", exc_info=True)
+        if not _is_sqlite and not cfg.is_production:
+            logger.warning("Primary DB unreachable in %s, falling back to local SQLite.", cfg.environment, exc_info=True)
             _fallback_to_sqlite()
             Base.metadata.create_all(bind=engine)
         else:
-            logger.error("SQLite initialization failed: %s", exc, exc_info=True)
+            logger.error("Database initialization failed in %s mode: %s", cfg.environment, exc, exc_info=True)
             raise
 
 

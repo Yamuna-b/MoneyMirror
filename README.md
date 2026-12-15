@@ -20,8 +20,8 @@ Built for salaried professionals and students who want to test financial decisio
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-336791?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-Caching%20%26%20Rate%20Limit-DC382D?style=flat-square&logo=redis&logoColor=white)
 ![Terraform](https://img.shields.io/badge/Terraform-AWS%20IaC-7B42BC?style=flat-square&logo=terraform&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-27%20passing-success?style=flat-square)
-![Coverage](https://img.shields.io/badge/Coverage-82%25-success?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-32%20passing-success?style=flat-square)
+![Coverage](https://img.shields.io/badge/Coverage-80%25-success?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
 ---
@@ -94,14 +94,15 @@ Income-Stop Runway:  (Current Liquid Savings - Minimum Comfort Floor) / Normal M
 | `auth_utils.py` | Password rules, `bcrypt` hashing (12 rounds), and `HS256` JWT issuance (`jti` claims) |
 | `deps.py` | Scoped SQLAlchemy session (`get_db`) and JWT + Redis revocation check (`get_current_user`) |
 | `cache.py` | Redis client wrapper, O(1) per-user cache-version invalidation, rate limiter, token blocklist, memory fallback |
-| `database.py` | SQLAlchemy models, composite indexes, `pgvector` extension initialization, and SQLite fallback |
+| `database.py` | SQLAlchemy models, composite indexes, `pgvector` init, prod fail-fast & dev SQLite fallback |
 | `simulation.py` | Pure Python cash-flow simulator, baseline & income-stop metrics, goal deductions, insights, advice |
 | `planner.py` | Pure Python EMI affordability, emergency-fund builder, reverse goal math, relocation check, NL parser |
 | `explainer.py` | 64-dim deterministic embeddings, `pgvector` `<=>` cosine retrieval, grounded RAG + optional LLM API |
 | `config.py` | Environment-driven configuration, production secret guardrails, risk band thresholds |
 | `money_mirror_app.html` | Zero-build Warm Paper Ledger SPA and Chart.js visualizations |
 | `infra/terraform/` | Modular AWS IaC (VPC, NAT, ALB, ECS Fargate, ECR, RDS PostgreSQL 16, ElastiCache, S3, Secrets Manager) |
-| `tests/` | Unit, integration, caching, RAG, guest-demo, and planner tests (27 test cases, 82% line coverage) |
+| `tests/` | Unit, integration, caching, RAG, guest-demo, migration, and planner tests (32 test cases, 80% app coverage) |
+| `alembic/` | Versioned database migrations (`alembic upgrade head`, PostgreSQL `pgvector` & SQLite batch support) |
 
 ---
 
@@ -273,6 +274,7 @@ Copy `.env.example` to `.env` for local overrides:
 | `MM_REDIS_URL` | `""` | Redis URL (`redis://host:6379/0`); falls back to in-memory TTL store if unset |
 | `MM_CACHE_TTL_SECONDS` | `300` | TTL for cached simulation and RAG responses |
 | `MM_RATE_LIMIT_PER_MINUTE` | `60` | Fixed-window request cap per user/IP |
+| `MM_GUEST_TTL_HOURS` | `24` | Age threshold for automatic cleanup of ephemeral `demo+*` guest ledgers |
 | `MM_CORS_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated allowed origins |
 | `MM_LLM_API_KEY` | `""` | Optional OpenAI-compatible API key for RAG narrative synthesis |
 | `MM_LLM_MODEL` | `gpt-4o-mini` | Model name used when `MM_LLM_API_KEY` is set |
@@ -282,7 +284,7 @@ Copy `.env.example` to `.env` for local overrides:
 
 ## Testing, Coverage & Benchmarks
 
-Run all **27** unit and integration tests locally (**82%** overall line coverage across `1,956` statements via `pytest-cov`):
+Run all **32** unit and integration tests locally (**80%** app-only line coverage across `1,641` statements with `tests/*` omitted via `.coveragerc`):
 ```bash
 pytest -v
 ```
@@ -292,15 +294,20 @@ Run with line coverage:
 pytest -v --cov=. --cov-report=term-missing
 ```
 
+Run Alembic schema migrations:
+```bash
+alembic upgrade head
+```
+
 ### Measured Benchmarks
 
 | Check | Setup | Result |
 |---|---|---|
-| **Test Suite & Coverage** | `python -m pytest -v --cov=. --cov-report=term-missing` | **27 passed** (`18.52s`), **82% total coverage** (`simulation.py` 86%, `database.py` 84%, `cache.py` 81%, `routes.py` 79%) |
+| **Test Suite & App Coverage** | `python -m pytest -v --cov=. --cov-report=term-missing` (`.coveragerc` omits `tests/*`) | **32 passed** (`24.88s`), **80% app-only coverage** (`1,641` stmts: `database.py` 98%, `simulation.py` 87%, `cache.py` 81%, `routes.py` 81%) |
+| **Local Locust Cache Load Test** | `POST /api/explain`, `20` headless users (`12s` each), local single worker, rate limit disabled (`823` MISS vs `2,453` HIT) | Cache hits cut **`p95` from `410 ms` to `120 ms`** (`82.5` → `227.6 req/s`, `0` failures) in a **local load test** |
+| **Local SQLite N+1 Benchmark** | `15` scenarios on `simulate` & `20` runs × `15` scenarios on `simulations` (`routes.py` batched `IN` query fix) | `POST /api/simulate`: **`19 → 5` SQL queries** (`312.05 ms → 43.69 ms` local `p95`) · `GET /api/simulations`: **`303 → 4` SQL queries** (`6,315.39 ms → 25.05 ms` local `p95`; timings depend on machine) |
 | **Live AWS Cache Latency** (`ap-south-1` ALB → ECS + RDS PG 16 + ElastiCache Redis 7, incl. internet RTT) | `POST /api/explain` (`5` MISS vs `15` HIT) | **157.99 ms p95 (`MISS`) → 54.35 ms p95 (`HIT`)** (~2.9× faster p95) |
 | **Live AWS Simulate Latency** (cached payload + RDS `SimulationRun` snapshot insert) | `POST /api/simulate` (`5` MISS vs `15` HIT) | **54.23 ms p95 (`MISS`) → 46.07 ms p95 (`HIT`)** |
-| **Local Cache Latency** (`uvicorn` single worker, `127.0.0.1`, SQLite + memory fallback) | `POST /api/explain` (`15` MISS vs `100` HIT) | **29.46 ms p95 (`MISS`) → 16.26 ms p95 (`HIT`)** (`POST /api/simulate`: `35.87 ms` → `26.41 ms` p95) |
-| **Local Concurrent Load** (`50` concurrent async clients, single worker, rate limit disabled for load test) | `GET /health` (`1,000` reqs) / cached `POST /api/explain` (`500` reqs) / `POST /api/simulate` (`500` reqs) | `/health`: **105.1 req/s** (`0` errors) · `/api/explain`: **93.4 req/s** (`0` errors) · `/api/simulate`: **28.0 req/s** (`1` error on SQLite concurrent writes) |
 
 GitHub Actions (`.github/workflows/deploy.yml`) runs on every push and pull request to `main`:
 1. `test`: `ruff check --select E9,F63,F7,F82 .` and `pytest -v --cov=. --cov-report=term-missing`.
@@ -328,8 +335,8 @@ Full ECR push, ECS deployment, verification, and `terraform destroy` instruction
 
 ## Known Limitations & Future Work
 
-- **Known limitations**: Projections are deterministic rather than Monte Carlo distributions; schema creation uses `Base.metadata.create_all` rather than Alembic migrations; authentication uses 7-day JWTs with Redis revocation on logout rather than short-lived access tokens with rotating refresh tokens; CloudFront creation is gated behind `enable_cloudfront = false` until AWS account verification is completed.
-- **Planned improvements**: Alembic DDL migrations, Monte Carlo p10/p50/p90 bands, rotating HTTP-only refresh tokens, SQS async simulation workers for batch workloads, and multi-worker `k6`/`locust` + RDS `EXPLAIN ANALYZE` benchmarks.
+- **Known limitations**: Projections are deterministic rather than Monte Carlo distributions; authentication uses 7-day JWTs with Redis revocation on logout rather than short-lived access tokens with rotating refresh tokens; CloudFront creation is gated behind `enable_cloudfront = false` until AWS account verification is completed.
+- **Planned improvements**: Monte Carlo p10/p50/p90 bands, rotating HTTP-only refresh tokens, SQS async simulation workers for batch workloads, and multi-worker Locust + RDS `EXPLAIN ANALYZE` benchmarks against production Postgres/Redis.
 
 ---
 

@@ -146,7 +146,7 @@ LIMIT 3;
 
 ## 5. Migrations, Pooling, Transactions & Backups
 
-- **Schema Initialization & Migrations**: Startup calls `init_db()` in [database.py](../database.py), executing `CREATE EXTENSION IF NOT EXISTS vector` (on PostgreSQL) and `Base.metadata.create_all(bind=engine)`. **Known limitation**: `create_all` does not alter existing columns in place; adopting **Alembic** is the first step for zero-downtime column migrations in production.
+- **Schema Initialization & Migrations**: Versioned schema migrations live in [alembic/](../alembic/versions/0001_initial_schema.py) (`alembic upgrade head`, supporting PostgreSQL `pgvector` and SQLite batch mode; `alembic stamp head` for existing databases). Application startup also calls `init_db()` in [database.py](../database.py), which fails fast on database errors in `production` (`MM_ENV=production`) while retaining local SQLite fallback in `development`.
 - **Connection Pooling & Health**: Non-SQLite engines enable `pool_pre_ping=True` to transparently recycle stale RDS TCP connections after failovers or idle timeouts.
 - **Transactions & Isolation**: PostgreSQL defaults to `READ COMMITTED`. Each request uses a scoped SQLAlchemy `Session` via `get_db()` dependency (`try / yield / finally: db.close()`).
 - **Backups & Encryption**: Amazon RDS PostgreSQL 16 in [infra/terraform/rds.tf](../infra/terraform/rds.tf) is deployed in private subnets (`publicly_accessible = false`) with `storage_encrypted = true` (gp3) and automated daily backups (`backup_retention_period = 1` for Free Tier; increase to 7–30 days for paid production).

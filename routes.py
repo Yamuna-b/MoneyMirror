@@ -1,6 +1,7 @@
 """HTTP routes — thin handlers; business logic lives in simulation.py."""
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -56,6 +57,7 @@ from simulation import (
 )
 
 router = APIRouter()
+logger = logging.getLogger("money_mirror.routes")
 
 
 def _enforce_rate_limit(scope: str, identifier: str) -> None:
@@ -248,11 +250,37 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
     return TokenResponse(access_token=token, user_name=user.name, user_email=user.email)
 
 
+def cleanup_expired_guest_accounts(
+    db: Session,
+    max_age_hours: int | None = None,
+    batch_limit: int = 50,
+) -> int:
+    """Delete expired ephemeral guest demo accounts and their cascaded ledger rows."""
+    ttl_hours = max_age_hours if max_age_hours is not None else get_settings().guest_ttl_hours
+    if ttl_hours <= 0:
+        return 0
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=ttl_hours)
+    expired_guests = (
+        db.query(User)
+        .filter(User.email.like("demo+%@moneymirror.local"), User.created_at < cutoff)
+        .order_by(User.created_at.asc())
+        .limit(batch_limit)
+        .all()
+    )
+    for guest in expired_guests:
+        db.delete(guest)
+    if expired_guests:
+        db.commit()
+        logger.info("Cleaned up %d expired guest demo account(s).", len(expired_guests))
+    return len(expired_guests)
+
+
 @router.post("/auth/demo", response_model=TokenResponse)
 def start_demo_session(request: Request, db: Session = Depends(get_db)):
     """Provision an isolated, pre-seeded guest ledger for zero-signup preview."""
     client_ip = request.client.host if request.client else "unknown"
     _enforce_rate_limit("auth_demo", client_ip)
+    cleanup_expired_guest_accounts(db)
     guest_id = uuid.uuid4().hex[:10]
     user = User(
         name="Guest Demo",
@@ -527,15 +555,17 @@ def simulate(req: SimulateRequest, response: Response, user: User = Depends(get_
 
     if not cache_hit:
         scenario_rows: list[Scenario] = []
-        missing: list[int] = []
-        for sid in scenario_ids:
-            s = db.query(Scenario).filter(Scenario.id == sid, Scenario.user_id == user.id, Scenario.is_active == True).first()
-            if not s:
-                missing.append(sid)
-            else:
-                scenario_rows.append(s)
-        if missing:
-            raise HTTPException(404, f"Scenario(s) not found or inactive: {missing}")
+        if scenario_ids:
+            fetched = (
+                db.query(Scenario)
+                .filter(Scenario.id.in_(scenario_ids), Scenario.user_id == user.id, Scenario.is_active == True)
+                .all()
+            )
+            by_id = {s.id: s for s in fetched}
+            missing = [sid for sid in scenario_ids if sid not in by_id]
+            if missing:
+                raise HTTPException(404, f"Scenario(s) not found or inactive: {missing}")
+            scenario_rows = [by_id[sid] for sid in scenario_ids]
 
         goals = db.query(Goal).filter(Goal.user_id == user.id, Goal.is_active == True).all()
         result = run_simulation_for_profile(
@@ -634,15 +664,21 @@ def list_simulations(
     total = q.count()
     runs = q.order_by(SimulationRun.created_at.desc()).offset(offset).limit(page_size).all()
 
+    all_sids = {sid for r in runs for sid in (r.scenario_ids or [])}
+    scenario_names: dict[int, str] = {}
+    if all_sids:
+        sc_rows = (
+            db.query(Scenario.id, Scenario.name)
+            .filter(Scenario.id.in_(all_sids), Scenario.user_id == user.id)
+            .all()
+        )
+        scenario_names = {sid: name for sid, name in sc_rows}
+
     out = []
     for r in runs:
         res = r.result or {}
         baseline_risk = (res.get("baseline") or {}).get("metrics", {}).get("risk_level")
-        names = []
-        for sid in r.scenario_ids or []:
-            sc = db.query(Scenario).filter(Scenario.id == sid, Scenario.user_id == user.id).first()
-            if sc:
-                names.append(sc.name)
+        names = [scenario_names[sid] for sid in (r.scenario_ids or []) if sid in scenario_names]
         out.append(
             {
                 "id": r.id,
