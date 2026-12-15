@@ -20,7 +20,8 @@ Built for salaried professionals and students who want to test financial decisio
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-336791?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-Caching%20%26%20Rate%20Limit-DC382D?style=flat-square&logo=redis&logoColor=white)
 ![Terraform](https://img.shields.io/badge/Terraform-AWS%20IaC-7B42BC?style=flat-square&logo=terraform&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-26%20passing-success?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-27%20passing-success?style=flat-square)
+![Coverage](https://img.shields.io/badge/Coverage-82%25-success?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
 ---
@@ -100,7 +101,7 @@ Income-Stop Runway:  (Current Liquid Savings - Minimum Comfort Floor) / Normal M
 | `config.py` | Environment-driven configuration, production secret guardrails, risk band thresholds |
 | `money_mirror_app.html` | Zero-build Warm Paper Ledger SPA and Chart.js visualizations |
 | `infra/terraform/` | Modular AWS IaC (VPC, NAT, ALB, ECS Fargate, ECR, RDS PostgreSQL 16, ElastiCache, S3, Secrets Manager) |
-| `tests/` | Unit, integration, caching, RAG, and planner tests (26 test cases) |
+| `tests/` | Unit, integration, caching, RAG, guest-demo, and planner tests (27 test cases, 82% line coverage) |
 
 ---
 
@@ -185,6 +186,7 @@ Full request/response examples, validation (`422`) and rate-limit (`429`) format
 | Observability | `GET` | `/metrics` | Prometheus OpenMetrics HTTP request and cache hit/miss counters |
 | Authentication | `POST` | `/api/auth/register` | Register user, initialize profile, and issue JWT |
 | Authentication | `POST` | `/api/auth/login` | Authenticate credentials and issue JWT |
+| Authentication | `POST` | `/api/auth/demo` | Provision an isolated pre-seeded guest ledger without sign-up |
 | Authentication | `POST` | `/api/auth/logout` | Revoke active JWT `jti` in Redis until natural expiration |
 | Authentication | `GET` | `/api/auth/me` | Return authenticated user identity |
 | Profile | `GET` / `PUT` | `/api/profile` | Read or update financial profile (invalidates user cache) |
@@ -278,9 +280,9 @@ Copy `.env.example` to `.env` for local overrides:
 
 ---
 
-## Testing & CI/CD
+## Testing, Coverage & Benchmarks
 
-Run all 26 unit and integration tests locally:
+Run all **27** unit and integration tests locally (**82%** overall line coverage across `1,956` statements via `pytest-cov`):
 ```bash
 pytest -v
 ```
@@ -289,6 +291,16 @@ Run with line coverage:
 ```bash
 pytest -v --cov=. --cov-report=term-missing
 ```
+
+### Measured Benchmarks
+
+| Check | Setup | Result |
+|---|---|---|
+| **Test Suite & Coverage** | `python -m pytest -v --cov=. --cov-report=term-missing` | **27 passed** (`18.52s`), **82% total coverage** (`simulation.py` 86%, `database.py` 84%, `cache.py` 81%, `routes.py` 79%) |
+| **Live AWS Cache Latency** (`ap-south-1` ALB → ECS + RDS PG 16 + ElastiCache Redis 7, incl. internet RTT) | `POST /api/explain` (`5` MISS vs `15` HIT) | **157.99 ms p95 (`MISS`) → 54.35 ms p95 (`HIT`)** (~2.9× faster p95) |
+| **Live AWS Simulate Latency** (cached payload + RDS `SimulationRun` snapshot insert) | `POST /api/simulate` (`5` MISS vs `15` HIT) | **54.23 ms p95 (`MISS`) → 46.07 ms p95 (`HIT`)** |
+| **Local Cache Latency** (`uvicorn` single worker, `127.0.0.1`, SQLite + memory fallback) | `POST /api/explain` (`15` MISS vs `100` HIT) | **29.46 ms p95 (`MISS`) → 16.26 ms p95 (`HIT`)** (`POST /api/simulate`: `35.87 ms` → `26.41 ms` p95) |
+| **Local Concurrent Load** (`50` concurrent async clients, single worker, rate limit disabled for load test) | `GET /health` (`1,000` reqs) / cached `POST /api/explain` (`500` reqs) / `POST /api/simulate` (`500` reqs) | `/health`: **105.1 req/s** (`0` errors) · `/api/explain`: **93.4 req/s** (`0` errors) · `/api/simulate`: **28.0 req/s** (`1` error on SQLite concurrent writes) |
 
 GitHub Actions (`.github/workflows/deploy.yml`) runs on every push and pull request to `main`:
 1. `test`: `ruff check --select E9,F63,F7,F82 .` and `pytest -v --cov=. --cov-report=term-missing`.
@@ -317,7 +329,7 @@ Full ECR push, ECS deployment, verification, and `terraform destroy` instruction
 ## Known Limitations & Future Work
 
 - **Known limitations**: Projections are deterministic rather than Monte Carlo distributions; schema creation uses `Base.metadata.create_all` rather than Alembic migrations; authentication uses 7-day JWTs with Redis revocation on logout rather than short-lived access tokens with rotating refresh tokens; CloudFront creation is gated behind `enable_cloudfront = false` until AWS account verification is completed.
-- **Planned improvements**: Alembic DDL migrations, Monte Carlo p10/p50/p90 bands, rotating HTTP-only refresh tokens, SQS async simulation workers for batch workloads, and published `k6`/`locust` load benchmarks.
+- **Planned improvements**: Alembic DDL migrations, Monte Carlo p10/p50/p90 bands, rotating HTTP-only refresh tokens, SQS async simulation workers for batch workloads, and multi-worker `k6`/`locust` + RDS `EXPLAIN ANALYZE` benchmarks.
 
 ---
 

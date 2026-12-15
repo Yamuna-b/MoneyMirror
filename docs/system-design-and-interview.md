@@ -6,26 +6,26 @@
 - **Clean Layered Backend**: `main.py` (ASGI app, middleware, `/health`, `/metrics`) → `routes.py` (thin HTTP handlers) → `simulation.py` & `planner.py` (pure Python domain engines) → `database.py` (SQLAlchemy 2.0 ORM) + `cache.py` (Redis) + `explainer.py` (`pgvector` RAG).
 - **Auth & Security**: `bcrypt` (12 rounds) password hashing, JWT (`HS256` with `jti`), Redis token revocation on `/api/auth/logout`, fixed-window Redis rate limiting, Pydantic v2 input validation, security headers.
 - **Database & Vector Search**: Normalized user-owned schema (`users`, `financial_profiles`, `scenarios`, `goals`, `simulation_runs`, `knowledge_chunks`) with composite indexes (`ix_scenarios_user_active`, `ix_goals_user_active`, `ix_sim_runs_user_created`) and `pgvector` cosine distance `<=>` (plus SQLite/Python fallback).
-- **Testing & CI/CD**: 26 unit + integration tests (`pytest`) covering simulation math, cache hits/invalidation, JWT revocation, rate limiting, RAG retrieval, NL scenario parsing, Decision Planner, and API flows; GitHub Actions runs `ruff` critical lint, `pytest --cov`, `terraform fmt/validate`, HF Space auto-deploy, and opt-in AWS ECR/ECS/S3/CloudFront deploy.
-- **Infrastructure as Code**: 11 modular Terraform files in `infra/terraform/` provisioning VPC (2 AZs), NAT Gateway, ALB, ECS Fargate + autoscaling, RDS PostgreSQL 16, ElastiCache Redis 7.1, S3 + optional CloudFront, ECR, Secrets Manager, IAM, and CloudWatch Logs/Insights.
+- **Testing & CI/CD**: 27 unit + integration tests (`pytest`, **82% line coverage**) covering simulation math, cache hits/invalidation, JWT revocation, rate limiting, RAG retrieval, NL scenario parsing, Decision Planner, 1-click guest demo, and API flows; GitHub Actions runs `ruff` critical lint, `pytest --cov`, `terraform fmt/validate`, HF Space auto-deploy, and opt-in AWS ECR/ECS/S3/CloudFront deploy.
+- **Infrastructure as Code**: 11 modular Terraform files in `infra/terraform/` provisioning VPC (2 AZs), NAT Gateway, ALB, ECS Fargate + autoscaling, RDS PostgreSQL 16, ElastiCache Redis 7.1, S3 + optional CloudFront, ECR, Secrets Manager, IAM, and CloudWatch Logs/Insights (47 resources in `terraform.tfstate`).
 
 ### Honest Gaps & Next Engineering Upgrades
 - **Alembic migrations**: Schema currently initializes via `Base.metadata.create_all`; adding Alembic enables tracked, reversible DDL migrations in production.
 - **Refresh token rotation**: Currently uses a 7-day access JWT with Redis revocation on logout; production hardening would use short-lived access tokens (15m) + rotating HTTP-only refresh tokens.
 - **CloudFront verification**: New AWS accounts require an AWS Support verification ticket before creating CloudFront distributions (`enable_cloudfront = false` by default until verified).
-- **Load / benchmark numbers**: `locust` or `k6` latency percentiles (p50/p95/p99) and PostgreSQL `EXPLAIN ANALYZE` timings should be captured directly from your running AWS/Docker environment before citing specific millisecond numbers on a resume.
+- **Captured & Remaining Benchmarks**: Line coverage (**82%**, `27/27` tests), live AWS ALB `MISS` vs `HIT` p95 latencies (`157.99 ms` → `54.35 ms` on `POST /api/explain`), and local 50-concurrency single-worker throughput (`93.4 req/s` cached `/api/explain`, `105.1 req/s` `/health`) are measured and documented in [README.md](../README.md#measured-benchmarks); PostgreSQL `EXPLAIN ANALYZE` timings and multi-worker `k6`/`locust` stress runs against RDS/ElastiCache remain next additions.
 
 ---
 
 ## 2. Truthful Resume Bullets (Verified Numbers Only)
 
-Use 4–6 bullets depending on whether you're targeting a Backend or Cloud/DevOps role (replace `[X%]` only after reading the `--cov` output from your GitHub Actions run):
+Use 4–6 bullets depending on whether you're targeting a Backend or Cloud/DevOps role:
 
-1. **Built MoneyMirror**, a privacy-first personal financial simulator (FastAPI, SQLAlchemy, Chart.js) modeling baseline vs. income-stop safety runways, EMIs, milestone goals, and combined what-if shocks across 6–60 month horizons.
-2. **Engineered JWT authentication & authorization** (`bcrypt` 12-round hashing, Pydantic v2 schemas, `jti` token revocation) backed by a **Redis** caching and fixed-window rate-limiting layer with O(1) per-user cache-version invalidation and graceful in-memory fallback.
-3. **Designed a normalized PostgreSQL + `pgvector` schema** (`users`, `financial_profiles`, `scenarios`, `goals`, `simulation_runs`, `knowledge_chunks`) with composite user/status indexes and cosine-distance (`<=>`) RAG retrieval grounded in live simulation metrics.
-4. **Provisioned production AWS infrastructure with Terraform** (VPC, ALB, ECS Fargate with CPU autoscaling, RDS PostgreSQL 16, ElastiCache Redis 7, S3, ECR, Secrets Manager, IAM, CloudWatch Logs) and a local `pgvector` + Redis Docker Compose stack.
-5. **Automated quality gates and delivery in GitHub Actions** running `ruff` checks, `terraform fmt/validate`, and **26 unit & FastAPI integration tests** (`[X%]` coverage), with automated deployment to Hugging Face Spaces and AWS ECR/ECS.
+1. **Built MoneyMirror**, a privacy-first personal financial simulator (FastAPI, SQLAlchemy, Chart.js) across 26 application endpoints modeling baseline vs. income-stop safety runways, EMIs, milestone goals, and 8 shock types across 6–60 month horizons.
+2. **Engineered JWT authentication & authorization** (`bcrypt` 12-round hashing, Pydantic v2 schemas, `jti` token revocation) backed by **Redis** caching (`300s` TTL, O(1) version invalidation cutting live AWS `POST /api/explain` p95 from `157.99 ms` to `54.35 ms`) and fixed-window rate limiting (`60 req/min`).
+3. **Designed a 6-table PostgreSQL + `pgvector` schema** (`users`, `financial_profiles`, `scenarios`, `goals`, `simulation_runs`, `knowledge_chunks`) with 4 user/composite indexes and 64-dimensional cosine-distance (`<=>`) RAG retrieval grounded in live simulation metrics.
+4. **Provisioned 47 AWS resources via 11 Terraform modules** (VPC, ALB, ECS Fargate with CPU autoscaling, RDS PostgreSQL 16, ElastiCache Redis 7, S3, ECR, Secrets Manager, IAM, CloudWatch Logs) and a local `pgvector` + Redis Docker Compose stack.
+5. **Automated quality gates and delivery in GitHub Actions** running `ruff` checks, `terraform fmt/validate`, and **27 unit & FastAPI integration tests** (**82% line coverage**), with automated deployment to Hugging Face Spaces and AWS ECR/ECS.
 
 ---
 

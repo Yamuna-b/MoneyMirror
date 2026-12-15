@@ -54,6 +54,7 @@ Interactive OpenAPI / Swagger docs are auto-generated at **`/docs`** and OpenAPI
 | Metrics | `GET /metrics` | Public | — | Prometheus OpenMetrics counters (`moneymirror_http_requests_total`, cache hits/misses) |
 | Auth | `POST /api/auth/register` | Public | Rate-limited | Register user + create empty profile |
 | Auth | `POST /api/auth/login` | Public | Rate-limited | Issue JWT (`access_token`) |
+| Auth | `POST /api/auth/demo` | Public | Rate-limited | Provision isolated pre-seeded guest ledger without sign-up |
 | Auth | `POST /api/auth/logout` | Bearer | — | Revoke current JWT `jti` in Redis |
 | Auth | `GET /api/auth/me` | Bearer | — | Return current user metadata |
 | Profile | `GET /api/profile` | Bearer | — | Fetch (or auto-initialize) user profile |
